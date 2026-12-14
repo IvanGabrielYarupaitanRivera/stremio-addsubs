@@ -28,3 +28,11 @@ Homepage = "https://github.com/<tu-usuario>/stremio-addsubs"
 
 [tool.setuptools]
 packages = ["addsubs", "addsubs.addon"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py38"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = ["E501"]

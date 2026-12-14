@@ -50,20 +50,19 @@ def detect_language(filename: str) -> str:
 def subtitles_for(request_id: str) -> list:
     """Subtítulos que corresponden a la película o serie pedida.
 
-    Si el nombre del archivo lleva un id de IMDb solo se muestra para ese
-    título; los que no llevan id se muestran siempre.
+    Si hay archivos etiquetados con ese id de IMDb se devuelven solo esos; si
+    no, se devuelven los que no llevan id (sirven para cualquier título).
     """
     files = list_subtitles()
     match = IMDB_RE.search(request_id or "")
     if not match:
         return [name for name in files if not IMDB_RE.search(name)]
+
     wanted = match.group(0)
-    selected = []
-    for name in files:
-        ids = IMDB_RE.findall(name)
-        if not ids or wanted in ids:
-            selected.append(name)
-    return selected
+    tagged = [name for name in files if wanted in IMDB_RE.findall(name)]
+    if tagged:
+        return tagged
+    return [name for name in files if not IMDB_RE.search(name)]
 
 
 class Handler(http.server.BaseHTTPRequestHandler):

@@ -123,13 +123,14 @@ Estructura:
 ```
 addsubs/
   cli.py             # flujo principal
+  models.py          # tipos: Cue, SyncResult, Torrent
   stremio.py         # cliente del servidor local de Stremio
   opensubtitles.py   # búsqueda de subtítulos
   metadata.py        # nombre de release → IMDb
   subtitles.py       # parser/escritor SRT
   sync.py            # desfase y corrección de FPS
   addon/server.py    # addon local para Stremio
-tests/               # pruebas sin red
+tests/               # 14 pruebas, sin red
 docs/                # documentación técnica
 ```
 
