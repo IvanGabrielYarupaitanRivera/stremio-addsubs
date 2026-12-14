@@ -1,0 +1,4 @@
+# Archivos locales de Wrangler y dependencias
+.wrangler/
+node_modules/
+.dev.vars

@@ -84,6 +84,27 @@ python -m addsubs --imdb tt1228705  # si el nombre del archivo no se reconoce
 python -m addsubs --dry-run -v    # solo analiza, no escribe nada
 ```
 
+## Addon remoto (celular, TV y web)
+
+Si no quieres instalar nada, hay una versión del addon viviendo en Cloudflare:
+
+```
+https://stremio-addsubs.kokoreto.workers.dev/manifest.json
+```
+
+Se pega en Stremio → Addons → instalar por URL y funciona en el celular, en la
+TV o en el navegador. Para elegir idiomas:
+
+```
+https://stremio-addsubs.kokoreto.workers.dev/c/spa,eng,por/manifest.json
+```
+
+Diferencias: el addon remoto no puede leer el `.srt` que trae el torrent, así
+que empareja por **hash del archivo** y por **nombre del release**, y no aplica
+la corrección de FPS. A cambio funciona en cualquier dispositivo y también con
+series. El código está en [`worker/`](worker/) (Cloudflare Workers, plan
+gratuito).
+
 ## Cómo funciona la sincronización
 
 El detalle está en [`docs/como-funciona.md`](docs/como-funciona.md). En corto:

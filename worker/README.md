@@ -1,0 +1,61 @@
+# Addon remoto (Cloudflare Worker)
+
+Versión del addon que no necesita nada instalado en el equipo: vive en
+Cloudflare y se usa pegando una URL en Stremio. Es la vía para **celular, TV y
+cualquier persona** que no quiera instalar Python.
+
+- URL base: `https://stremio-addsubs.kokoreto.workers.dev`
+- Manifest: `/manifest.json`
+- Idiomas a medida: `/c/spa,eng,por/manifest.json`
+
+## Cómo funciona
+
+```
+Stremio ──► /subtitles/movie/tt1228705/videoHash=…&filename=…json
+                        │
+                        ├─ OpenSubtitles por hash (subtítulo de ese archivo exacto)
+                        └─ OpenSubtitles por IMDb (y temporada/episodio en series)
+                        │
+                        ▼
+             lista ordenada: hash > mismo release > descargas
+                        │
+Stremio ──► /sub/<token>.srt ──► descarga .gz, descomprime, CP1252 → UTF-8,
+                                  quita publicidad y renumera
+```
+
+Diferencias con la versión de escritorio:
+
+| | Escritorio | Remoto |
+|---|---|---|
+| Referencia para medir sincronía | `.srt` del propio torrent | Ninguna (usa hash y release) |
+| Corrección de FPS | Sí | No |
+| Instalación | Python + addon local | Pegar una URL |
+| Series | No | Sí |
+
+## Endpoints
+
+| Ruta | Devuelve |
+|---|---|
+| `GET /manifest.json` | manifest del addon (español + inglés) |
+| `GET /c/<idiomas>/manifest.json` | manifest con los idiomas indicados |
+| `GET /subtitles/<tipo>/<id>.json` | lista de subtítulos (protocolo de Stremio) |
+| `GET /sub/<token>.srt` | subtítulo normalizado a UTF-8 |
+| `GET /` | página con la URL de instalación |
+
+## Desarrollo
+
+```bash
+cd worker
+npx wrangler dev        # http://127.0.0.1:8787
+npx wrangler deploy     # publica en workers.dev
+npx wrangler tail       # logs en vivo
+```
+
+El plan gratuito de Workers (100.000 peticiones/día) sobra para uso personal:
+cada película consume 2–3 peticiones y las respuestas se cachean una hora.
+
+## Caché
+
+Las listas se guardan en `caches.default` con la URL como clave, una hora. Si
+cambias el ranking y quieres ver el efecto, añade un parámetro a la URL
+(`&cb=2`) o espera a que expire.
