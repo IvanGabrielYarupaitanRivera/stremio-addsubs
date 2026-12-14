@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stremio-addsubs"
+version = "1.0.0"
+description = "Subtítulos sincronizados para Stremio: los busca, los ajusta y los sirve como addon local"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+authors = [{ name = "Ivan Gabriel Yarupaitan Rivera" }]
+keywords = ["stremio", "subtitles", "opensubtitles", "addon", "sync"]
+classifiers = [
+    "Environment :: Console",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Video",
+]
+
+[project.scripts]
+addsubs = "addsubs.cli:main"
+addsubs-server = "addsubs.addon.server:main"
+
+[project.urls]
+Homepage = "https://github.com/<tu-usuario>/stremio-addsubs"
+
+[tool.setuptools]
+packages = ["addsubs", "addsubs.addon"]

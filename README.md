@@ -1,0 +1,138 @@
+# Stremio AddSubs
+
+Subtítulos que **sí** están sincronizados con la película que estás viendo en
+Stremio.
+
+El addon busca el subtítulo del *release exacto* que estás reproduciendo, mide
+el desfase contra el audio real y lo corrige —incluido el caso de subtítulos de
+otro FPS— y después lo publica dentro del reproductor como una pista más.
+
+```
+Torrent en Stremio ──► nombre del release ──► IMDb ──► OpenSubtitles
+        │                                                   │
+        └── .srt que trae el torrent (referencia) ──► sincronización
+                                                            │
+                                        carpeta Subtitulos ─┴─► addon local ──► Stremio
+```
+
+## El problema
+
+Stremio te ofrece subtítulos de *alguna* versión de la película, no de la tuya.
+Un subtítulo de un DVDRip no encaja con un BluRay: cambia el logo inicial, la
+duración y a veces hasta el FPS. El menú del reproductor solo muestra el idioma
+y el nombre del addon, así que eliges a ciegas entre diez filas idénticas.
+
+Resultado: subtítulos adelantados, atrasados o que se van desfasando solos.
+
+## Cómo lo resuelve
+
+1. **Lee lo que estás viendo.** El servidor de Stremio expone en
+   `127.0.0.1:11470` el torrent en reproducción, con sus archivos.
+2. **Saca el subtítulo que trae el torrent.** Muchos releases (YIFY, por
+   ejemplo) incluyen su propio `.srt`: es la referencia perfecta.
+3. **Identifica la película** por el nombre del release y la busca en Cinemeta.
+4. **Descarga candidatos** en tu idioma desde OpenSubtitles.
+5. **Mide y corrige**: prueba cada candidato contra la referencia, calcula el
+   desfase (y la escala, si el FPS no coincide) y se queda con el que más
+   líneas hace coincidir.
+6. **Lo publica** en la carpeta `Subtitulos`, que el addon local sirve dentro
+   de Stremio.
+
+## Requisitos
+
+- Windows (probado en Windows 10/11). En Linux/macOS funciona el CLI; los
+  lanzadores `.cmd` son solo para Windows.
+- Python 3.8 o superior.
+- Stremio de escritorio, con la película abierta (o pausada) mientras se ejecuta.
+
+Sin dependencias externas: todo es biblioteca estándar.
+
+## Instalación
+
+```bash
+git clone https://github.com/<tu-usuario>/stremio-addsubs.git
+cd stremio-addsubs
+```
+
+En Windows ya vienen los lanzadores listos:
+
+| Archivo | Para qué |
+|---|---|
+| `Iniciar subtitulos.cmd` | Arranca el addon local (puerto 8991) |
+| `AddSubs.cmd` | Busca y sincroniza subtítulos para lo que estés viendo |
+| `Detener.cmd` | Apaga el addon local |
+| `Instalar en Stremio.cmd` | Abre Stremio con el enlace de instalación del addon |
+
+Instala el addon **una sola vez**: Stremio → Addons → instalar por URL →
+`http://127.0.0.1:8991/manifest.json`.
+
+## Uso
+
+1. Abre la película en Stremio y dale play (o déjala cargando).
+2. Doble clic en **AddSubs**.
+3. Cuando termine, reabre el menú de subtítulos → idioma → **“Subtitulos locales”**.
+
+Opciones:
+
+```bash
+python -m addsubs                 # español (por defecto) + inglés de referencia
+python -m addsubs --lang por      # portugués
+python -m addsubs --imdb tt1228705  # si el nombre del archivo no se reconoce
+python -m addsubs --dry-run -v    # solo analiza, no escribe nada
+```
+
+## Cómo funciona la sincronización
+
+El detalle está en [`docs/como-funciona.md`](docs/como-funciona.md). En corto:
+
+- **Desfase constante** → se busca el desplazamiento que maximiza las líneas
+  que caen a menos de 0,3 s de la referencia, y se afina con la mediana de los
+  residuos.
+- **FPS distinto** (25 fps vs 23.976) → se estima la escala comparando la
+  duración de ambos subtítulos, se prueban valores alrededor y se afina igual.
+
+Cada candidato se puntúa; gana el de mayor porcentaje de líneas sincronizadas.
+
+## Limitaciones
+
+- Solo **películas**. Las series necesitan temporada/episodio (en el roadmap).
+- Si el torrent no trae `.srt`, la referencia se descarga de OpenSubtitles y es
+  menos fiable.
+- Si no existe un subtítulo decente para ese release, el programa avisa en vez
+  de instalar basura (por debajo del 50 % de coincidencia).
+- Depende de la API pública antigua de OpenSubtitles; si cambia, hay que
+  adaptar `addsubs/opensubtitles.py`.
+
+## Roadmap
+
+- [ ] Modo automático: detectar el inicio de reproducción y generar los
+      subtítulos sin ejecutar nada.
+- [ ] Series (`S01E02`).
+- [ ] Búsqueda por hash del archivo cuando el torrent no trae subtítulo.
+- [ ] Preferencia latino/castellano y configuración persistente.
+- [ ] Limpieza de subtítulos antiguos e historial.
+
+## Desarrollo
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Estructura:
+
+```
+addsubs/
+  cli.py             # flujo principal
+  stremio.py         # cliente del servidor local de Stremio
+  opensubtitles.py   # búsqueda de subtítulos
+  metadata.py        # nombre de release → IMDb
+  subtitles.py       # parser/escritor SRT
+  sync.py            # desfase y corrección de FPS
+  addon/server.py    # addon local para Stremio
+tests/               # pruebas sin red
+docs/                # documentación técnica
+```
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).
