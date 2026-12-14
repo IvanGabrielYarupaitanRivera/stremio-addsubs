@@ -24,7 +24,7 @@ addsubs = "addsubs.cli:main"
 addsubs-server = "addsubs.addon.server:main"
 
 [project.urls]
-Homepage = "https://github.com/<tu-usuario>/stremio-addsubs"
+Homepage = "https://github.com/IvanGabrielYarupaitanRivera/stremio-addsubs"
 
 [tool.setuptools]
 packages = ["addsubs", "addsubs.addon"]
