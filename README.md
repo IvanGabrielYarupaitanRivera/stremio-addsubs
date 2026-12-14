@@ -45,7 +45,7 @@ Resultado: subtítulos adelantados, atrasados o que se van desfasando solos.
 
 - Windows (probado en Windows 10/11). En Linux/macOS funciona el CLI; los
   lanzadores `.cmd` son solo para Windows.
-- Python 3.8 o superior.
+- Python 3.9 o superior.
 - Stremio de escritorio, con la película abierta (o pausada) mientras se ejecuta.
 
 Sin dependencias externas: todo es biblioteca estándar.

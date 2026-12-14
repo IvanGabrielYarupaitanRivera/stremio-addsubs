@@ -10,7 +10,7 @@ cd stremio-addsubs
 python -m unittest discover -s tests -v
 ```
 
-No hay dependencias: todo es biblioteca estándar de Python 3.8+.
+No hay dependencias: todo es biblioteca estándar de Python 3.9+.
 
 ## Estilo
 

@@ -7,7 +7,7 @@ name = "stremio-addsubs"
 version = "1.0.0"
 description = "Subtítulos sincronizados para Stremio: los busca, los ajusta y los sirve como addon local"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "Ivan Gabriel Yarupaitan Rivera" }]
 keywords = ["stremio", "subtitles", "opensubtitles", "addon", "sync"]
