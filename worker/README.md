@@ -32,6 +32,23 @@ Diferencias con la versión de escritorio:
 | Instalación | Python + addon local | Pegar una URL |
 | Series | No | Sí |
 
+## Re-sincronización automática
+
+Cada subtítulo que se sirve lleva en su token el id de IMDb, el release que se
+está viendo y el idioma. Cuando Stremio pide el `.srt`:
+
+1. Se descarga el subtítulo y se limpia.
+2. Si no es inglés, se busca el **inglés del mismo release** en OpenSubtitles.
+3. Se comparan los tiempos de las líneas y se calcula el desfase real (barrido
+   grueso + mediana de residuos, que corrige la meseta del margen de 0,3 s).
+4. Si el desfase supera 0,15 s y no empeora la sincronía, se reescribe el SRT
+   con los tiempos corregidos.
+
+Ejemplo real (Thor 2011, release YIFY 720p): el español entraba 0,20 s
+desfasado y se sirvió ya corregido, pasando de 92% a 93% con desfase 0,00 s.
+
+Si no hay inglés del release o el subtítulo ya encaja (≥95%), se sirve tal cual.
+
 ## Endpoints
 
 | Ruta | Devuelve |

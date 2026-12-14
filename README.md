@@ -100,10 +100,10 @@ https://stremio-addsubs.kokoreto.workers.dev/c/spa,eng,por/manifest.json
 ```
 
 Diferencias: el addon remoto no puede leer el `.srt` que trae el torrent, así
-que empareja por **hash del archivo** y por **nombre del release**, y no aplica
-la corrección de FPS. A cambio funciona en cualquier dispositivo y también con
-series. El código está en [`worker/`](worker/) (Cloudflare Workers, plan
-gratuito).
+que empareja por **hash del archivo** y por **nombre del release**. Aun así
+corrige el desfase: al servir cada subtítulo busca el inglés del mismo release y
+ajusta los tiempos si hace falta (ver [`worker/README.md`](worker/README.md)).
+El código está en [`worker/`](worker/) (Cloudflare Workers, plan gratuito).
 
 ## Cómo funciona la sincronización
 

@@ -17,7 +17,7 @@ import {
   searchByHash,
   searchByImdb,
 } from "./opensubtitles.js";
-import { cleanSrt, decodeSubtitle, maybeGunzip } from "./subtitles.js";
+import { cleanSrt, decodeSubtitle, maybeGunzip, shiftSrt, startTimes } from "./subtitles.js";
 
 const VERSION = "1.0.0";
 const DEFAULT_LANGS = ["spa", "eng"];
@@ -146,6 +146,9 @@ async function subtitles(request, url, rest, prefix, langs, ctx) {
   const release = filename.replace(/\.[a-z0-9]{2,4}$/i, "");
   const hash = extra.get("videoHash") ?? "";
   const size = extra.get("videoSize") ?? "";
+  console.log(
+    `subtitles imdb=${imdb} lang=${langs.join(",")} hash=${hash || "-"} size=${size || "-"} file=${filename || "-"}`,
+  );
 
   const items = [];
   const imdbNumber = imdb.replace("tt", "");
@@ -167,6 +170,10 @@ async function subtitles(request, url, rest, prefix, langs, ctx) {
         url: `${url.origin}${prefix}/sub/${encodeToken({
           url: link,
           id: String(candidate.IDSubtitleFile ?? ""),
+          imdb,
+          rel: release,
+          lang,
+          v: 3,
         })}.srt`,
         lang,
         name: nameOf(candidate),
@@ -206,6 +213,9 @@ function parseRequest(rest) {
 /**
  * Descarga el subtítulo, lo descomprime y lo devuelve en UTF-8.
  *
+ * Si el subtítulo no es inglés y sabemos qué release se está viendo, intenta
+ * re-sincronizarlo contra el inglés de ese mismo release.
+ *
  * @param {string} token
  * @returns {Promise<Response>}
  */
@@ -217,6 +227,34 @@ async function proxySubtitle(token) {
     return text("Token inválido", 400);
   }
 
+  const original = await downloadText(payload);
+  if (!original) return text("No se pudo descargar el subtítulo", 502);
+
+  let body = original;
+  if (payload.lang && payload.lang !== "eng" && payload.imdb && payload.rel) {
+    try {
+      body = (await resync(original, payload)) ?? original;
+    } catch (error) {
+      console.log(`resync error: ${error}`);
+    }
+  }
+
+  return new Response(body, {
+    headers: {
+      ...CORS,
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=86400",
+    },
+  });
+}
+
+/**
+ * Descarga un subtítulo y lo devuelve limpio, probando las fuentes disponibles.
+ *
+ * @param {{url?: string, id?: string}} payload
+ * @returns {Promise<string|null>}
+ */
+async function downloadText(payload) {
   const sources = [
     payload.url,
     payload.id
@@ -230,22 +268,124 @@ async function proxySubtitle(token) {
         headers: { "User-Agent": "stremio-addsubs/1.0" },
       });
       if (!response.ok) continue;
-      const raw = await response.arrayBuffer();
-      const bytes = await maybeGunzip(raw);
+      const bytes = await maybeGunzip(await response.arrayBuffer());
       const body = cleanSrt(decodeSubtitle(bytes));
-      if (!body.includes("-->")) continue;
-      return new Response(body, {
-        headers: {
-          ...CORS,
-          "Content-Type": "text/plain; charset=utf-8",
-          "Cache-Control": "public, max-age=86400",
-        },
-      });
+      if (body.includes("-->")) return body;
     } catch {
       continue;
     }
   }
-  return text("No se pudo descargar el subtítulo", 502);
+  return null;
+}
+
+/**
+ * Corrige el desfase del subtítulo usando el inglés del mismo release.
+ *
+ * @param {string} text subtítulo ya limpio
+ * @param {{imdb: string, rel: string}} payload
+ * @returns {Promise<string|null>} subtítulo corregido, o null si no mejora
+ */
+async function resync(text, payload) {
+  const candidates = rank(await searchByImdb(payload.imdb, "eng", {}), payload.rel, 2);
+  if (!candidates.length) return null;
+
+  const reference = await downloadText({
+    url: candidates[0].SubDownloadLink,
+    id: String(candidates[0].IDSubtitleFile ?? ""),
+  });
+  if (!reference) return null;
+
+  const refTimes = startTimes(reference);
+  const times = startTimes(text);
+  if (refTimes.length < 100 || times.length < 100) return null;
+
+  const base = scoreAt(times, refTimes, 0);
+  const best = bestShift(times, refTimes);
+  console.log(
+    `resync rel=${payload.rel} base=${(base * 100).toFixed(0)}% best=${(best.score * 100).toFixed(0)}% shift=${best.shift.toFixed(2)}`,
+  );
+
+  if (base >= 0.95) return null; // ya encaja: no tocar
+  if (Math.abs(best.shift) < 0.15 || best.score < base - 0.005) return null;
+
+  return shiftSrt(text, best.shift);
+}
+
+/**
+ * Fracción de líneas que caen a menos de 0.3 s de una línea de referencia.
+ *
+ * @param {number[]} times
+ * @param {number[]} reference ordenada
+ * @param {number} shift
+ * @returns {number}
+ */
+function scoreAt(times, reference, shift) {
+  let hits = 0;
+  for (const time of times) {
+    const target = time + shift;
+    const index = lowerBound(reference, target);
+    const before = index > 0 ? reference[index - 1] : null;
+    const after = index < reference.length ? reference[index] : null;
+    if ((after !== null && Math.abs(after - target) < 0.3) || (before !== null && Math.abs(before - target) < 0.3)) {
+      hits += 1;
+    }
+  }
+  return hits / Math.max(1, times.length);
+}
+
+/**
+ * Busca el desfase que mejor encaja (pasada gruesa + refinamiento).
+ *
+ * @param {number[]} times
+ * @param {number[]} reference
+ * @returns {{shift: number, score: number}}
+ */
+function bestShift(times, reference) {
+  const sample = times.filter((_, index) => index % 3 === 0);
+  let best = { shift: 0, score: -1 };
+  for (let shift = -6; shift <= 6.001; shift += 0.25) {
+    const score = scoreAt(sample, reference, shift);
+    if (score > best.score) best = { shift, score };
+  }
+
+  // La puntuación tiene una meseta: varios desfases encajan igual. El centro
+  // real se obtiene con la mediana de los residuos de las líneas emparejadas.
+  const residuals = [];
+  for (const time of times) {
+    const target = time + best.shift;
+    const index = lowerBound(reference, target);
+    const candidates = [reference[index - 1], reference[index]].filter((value) => value !== undefined);
+    if (!candidates.length) continue;
+    const closest = candidates.reduce((a, b) => (Math.abs(b - target) < Math.abs(a - target) ? b : a));
+    if (Math.abs(closest - target) <= 0.6) residuals.push(closest - target);
+  }
+
+  if (residuals.length >= 5) {
+    residuals.sort((a, b) => a - b);
+    const median = residuals[Math.floor(residuals.length / 2)];
+    const refined = best.shift + median;
+    const score = scoreAt(times, reference, refined);
+    if (score >= best.score - 0.01) return { shift: refined, score };
+  }
+  return best;
+}
+
+/**
+ * Índice del primer elemento mayor o igual que el valor (búsqueda binaria).
+ *
+ * @param {number[]} values
+ * @param {number} target
+ * @returns {number}
+ */
+function lowerBound(values, target) {
+  let low = 0;
+  let high = values.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (values[middle] < target) low = middle + 1;
+    else high = middle;
+  }
+  return low;
 }
 
 // ---------------------------------------------------------------------------
@@ -327,3 +467,4 @@ function text(body, status) {
     headers: { ...CORS, "Content-Type": "text/plain; charset=utf-8" },
   });
 }
+
