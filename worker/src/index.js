@@ -19,6 +19,7 @@ import {
 } from "./opensubtitles.js";
 import { downloadLinkV1, isConfigured, searchV1 } from "./opensubtitles-v1.js";
 import { searchV3 } from "./osv3.js";
+import { configurePage } from "./configure.js";
 import { isAllowedUrl, isJunkSubtitle, isNumericId } from "./guards.js";
 import { cleanSrt, decodeSubtitle, maybeGunzip, shiftSrt, startTimes } from "./subtitles.js";
 
@@ -54,7 +55,10 @@ export default {
         return landing(url.origin, prefix, langs);
       }
       if (rest === "/manifest.json") {
-        return json(manifest(langs), 3600);
+        return json(manifest(langs), 600);
+      }
+      if (rest === "/configure" || rest === "/configure/") {
+        return html(configurePage({ origin: url.origin, langs, version: VERSION }));
       }
       if (rest.startsWith("/subtitles/")) {
         return await subtitles(request, url, rest, prefix, langs, ctx, env);
@@ -92,7 +96,7 @@ function manifest(langs) {
     types: ["movie", "series"],
     idPrefixes: ["tt"],
     catalogs: [],
-    behaviorHints: { adult: false },
+    behaviorHints: { adult: false, configurable: true },
   };
 }
 
@@ -115,6 +119,7 @@ function landing(origin, prefix, langs) {
 <p>Pega esta URL en Stremio → Addons → instalar por URL:</p>
 <p style="background:#1b1b26;padding:12px;border-radius:8px;word-break:break-all">
 <code>${manifestUrl}</code></p>
+<p>Elige tus idiomas en la <a href="${origin}/configure" style="color:#a99bff">página de configuración</a>.</p>
 <p>Para otros idiomas: <code>${origin}/c/spa,eng,por/manifest.json</code></p>
 <p style="opacity:.7">Versión ${VERSION}</p>
 </body>`;
@@ -523,6 +528,21 @@ function json(body, seconds) {
       ...CORS,
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": `public, max-age=${seconds}`,
+    },
+  });
+}
+
+/**
+ * Respuesta HTML (sin CORS: es para abrir en el navegador).
+ *
+ * @param {string} body
+ * @returns {Response}
+ */
+function html(body) {
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
     },
   });
 }

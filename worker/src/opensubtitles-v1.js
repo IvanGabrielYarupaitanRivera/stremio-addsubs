@@ -42,6 +42,11 @@ const LANGUAGE_MAP = {
   nor: "no",
   fin: "fi",
   ind: "id",
+  zho: "zh",
+  hin: "hi",
+  ukr: "uk",
+  bul: "bg",
+  cat: "ca",
 };
 
 /**

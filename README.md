@@ -22,7 +22,16 @@ Torrent en Stremio ──► nombre del release ──► IMDb ──► OpenSub
 ## Instalación rápida
 
 La forma más simple es el **addon remoto**: no instala nada y funciona en
-escritorio, Android, TV y navegador. Pega esta URL en Stremio:
+escritorio, Android, TV y navegador.
+
+Abre la **página de configuración**:
+
+```
+https://stremio-addsubs.kokoreto.workers.dev/configure
+```
+
+Elige tus idiomas, pulsa **Instalar en Stremio** y listo (o copia la URL y
+pégala en Addons). La URL por defecto, sin pasar por la página, es:
 
 ```
 https://stremio-addsubs.kokoreto.workers.dev/manifest.json
@@ -34,7 +43,9 @@ https://stremio-addsubs.kokoreto.workers.dev/manifest.json
 | **Android** | Addons (abajo) → **“+”** / “Add addon” → pega la URL → Instalar |
 
 Tutorial paso a paso, con atajo `stremio://` y solución de problemas, en
-[`docs/instalacion.md`](docs/instalacion.md).
+[`docs/instalacion.md`](docs/instalacion.md). Si ya tienes el addon instalado,
+Stremio muestra un botón **Configurar** que abre esta misma página con tus
+idiomas actuales.
 
 ¿Quieres el modo completo (corrige también FPS)? Sigue con la instalación local.
 
@@ -184,7 +195,7 @@ addsubs/
   sync.py            # desfase y corrección de FPS
   addon/server.py    # addon local para Stremio
 tests/               # 14 pruebas de Python, sin red
-worker/              # addon remoto (Cloudflare Workers) + sus 11 pruebas
+worker/              # addon remoto (Cloudflare Workers) + sus 23 pruebas
 docs/                # documentación técnica
 ```
 

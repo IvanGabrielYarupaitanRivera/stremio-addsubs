@@ -49,6 +49,25 @@ desfasado y se sirvió ya corregido, pasando de 92% a 93% con desfase 0,00 s.
 
 Si no hay inglés del release o el subtítulo ya encaja (≥95%), se sirve tal cual.
 
+## Página de configuración
+
+`/configure` abre una página para elegir idiomas sin editar URLs a mano:
+
+- Casillas para 30 idiomas (máximo 5; mínimo 1). Vienen español e inglés
+  marcados.
+- La URL del manifest y el botón **Instalar en Stremio** (`stremio://…`) se
+  actualizan en vivo.
+- **Copiar URL** para pegarla a mano en Stremio.
+- El estado vive en la ruta: `/c/spa,eng,por/configure` es enlazable y
+  recargable, y es exactamente la URL que abre el botón **Configurar** de
+  Stremio (reemplaza `manifest.json` por `configure`).
+- Si el JavaScript está desactivado, la página sigue mostrando la URL con los
+  idiomas de la ruta.
+
+El manifest declara `behaviorHints.configurable: true`, así que Stremio muestra
+el botón **Configurar** también en addons ya instalados (apunta a
+`/c/<idiomas>/configure` con los idiomas actuales preseleccionados).
+
 ## Respaldos (sin cuenta por defecto)
 
 La búsqueda principal usa la API antigua (`rest.opensubtitles.org`). Si para un

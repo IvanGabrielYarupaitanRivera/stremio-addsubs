@@ -10,21 +10,29 @@ dispositivo; la segunda es el modo completo para Windows.
 Funciona en **escritorio, Android, TV y navegador**. No necesitas Python, ni
 tener el PC encendido, ni instalar nada en el teléfono.
 
-### 1. Copia esta URL
+### 1. Elige tus idiomas
+
+Abre la página de configuración:
 
 ```
-https://stremio-addsubs.kokoreto.workers.dev/manifest.json
+https://stremio-addsubs.kokoreto.workers.dev/configure
 ```
 
-Por defecto trae **español e inglés**. Si quieres otros idiomas, usa el prefijo
-`/c/`:
+Marca los idiomas que quieras (de 1 a 5; vienen español e inglés) y pulsa
+**Copiar URL**. La URL a instalar será algo como:
 
 ```
 https://stremio-addsubs.kokoreto.workers.dev/c/spa,eng,por/manifest.json
 ```
 
-Los códigos son los de OpenSubtitles: `spa` español, `eng` inglés, `por`
-portugués, `ita` italiano…
+Si no quieres configurar nada, la URL por defecto es:
+
+```
+https://stremio-addsubs.kokoreto.workers.dev/manifest.json
+```
+
+Por defecto trae **español e inglés**. Los códigos son los de OpenSubtitles:
+`spa` español, `eng` inglés, `por` portugués, `ita` italiano…
 
 ### 2. Añádelo a Stremio
 
@@ -57,7 +65,8 @@ portugués, `ita` italiano…
 ### 3. Comprueba que quedó instalado
 
 En la lista de addons instalados debe aparecer **AddSubs**. Si está ahí y
-activado, ya funciona.
+activado, ya funciona. Para cambiar los idiomas más tarde, pulsa **Configurar**
+en la ficha del addon: abre la misma página con tus idiomas actuales marcados.
 
 ### 4. Úsalo en una película
 
