@@ -121,11 +121,11 @@ export function guidePage({ version }) {
     <div class="card-body">
       <p class="help"><strong>5.</strong> En la ficha de AddSubs toca <strong>«Configurar»</strong>. Stremio avisa que sales a un sitio externo (es su aviso normal para cualquier addon): toca el botón morado.</p>
       <figure class="shot">
-        <img src="/img/05-aviso.jpg" width="1280" height="900" loading="lazy" alt="Página de aviso de Stremio que dice que el sitio externo no es oficial, con el botón morado para continuar.">
+        <img src="/img/05-aviso.jpg" width="1280" height="786" loading="lazy" alt="Página de aviso de Stremio que dice que el sitio externo no es oficial, con el botón morado para continuar.">
         <figcaption>El aviso de enlace externo de Stremio. Toca <strong>«Go to stremio-addsubs…»</strong> (o marca «Trust this site forever»).</figcaption>
       </figure>
       <figure class="shot">
-        <img src="/img/06-configurar.jpg" width="1280" height="900" loading="lazy" alt="Página de configuración de AddSubs abierta en el navegador con los idiomas Español e English marcados.">
+        <img src="/img/06-configurar.jpg" width="1280" height="786" loading="lazy" alt="Página de configuración de AddSubs abierta en el navegador con los idiomas Español e English marcados.">
         <figcaption>Se abre la página de configuración con tus idiomas actuales marcados.</figcaption>
       </figure>
       <p class="help" style="margin-top:18px">Marca o desmarca idiomas y toca <strong>Instalar en Stremio</strong> o <strong>Copiar URL</strong>. También puedes entrar directo a <a href="/configure">la configuración</a>.</p>
