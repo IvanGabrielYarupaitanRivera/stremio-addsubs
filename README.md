@@ -195,7 +195,7 @@ addsubs/
   sync.py            # desfase y corrección de FPS
   addon/server.py    # addon local para Stremio
 tests/               # 14 pruebas de Python, sin red
-worker/              # addon remoto (Cloudflare Workers) + sus 23 pruebas
+worker/              # addon remoto (Cloudflare Workers), su DESIGN.md y 23 pruebas
 docs/                # documentación técnica
 ```
 

@@ -51,18 +51,35 @@ Si no hay inglés del release o el subtítulo ya encaja (≥95%), se sirve tal c
 
 ## Página de configuración
 
-`/configure` abre una página para elegir idiomas sin editar URLs a mano:
+`/configure` abre una página de tres pasos, diseñada con el sistema
+**[Boleto](DESIGN.md)** (neo-brutalista de taquilla: papel crema, tinta negra,
+azul eléctrico y amarillo de subtítulo; pensada para que se entienda a la
+primera):
 
-- Casillas para 30 idiomas (máximo 5; mínimo 1). Vienen español e inglés
-  marcados.
-- La URL del manifest y el botón **Instalar en Stremio** (`stremio://…`) se
-  actualizan en vivo.
-- **Copiar URL** para pegarla a mano en Stremio.
+1. **Paso 1 · Elige tus idiomas** — casillas para 30 idiomas (mínimo 1, máximo
+   5), contador y aviso si te pasas.
+2. **Paso 2 · Instálalo en Stremio** — la URL del manifest y el botón **Instalar
+   en Stremio** (`stremio://…`) se actualizan en vivo; **Copiar URL** para
+   pegarla a mano.
+3. **Paso 3 · Mira tu película** — qué hacer en Stremio una vez instalado.
+
+El diseño está documentado como tokens + reglas en [`DESIGN.md`](DESIGN.md)
+(formato abierto [design.md](https://github.com/google-labs-code/design.md)) y
+se puede validar con:
+
+```bash
+npx -y @google/design.md lint worker/DESIGN.md
+```
+
+Detalles:
+
 - El estado vive en la ruta: `/c/spa,eng,por/configure` es enlazable y
   recargable, y es exactamente la URL que abre el botón **Configurar** de
   Stremio (reemplaza `manifest.json` por `configure`).
 - Si el JavaScript está desactivado, la página sigue mostrando la URL con los
   idiomas de la ruta.
+- Accesibilidad: contraste AA, foco visible, objetivos táctiles de 48 px,
+  `prefers-reduced-motion`, `aria-live` en los avisos.
 
 El manifest declara `behaviorHints.configurable: true`, así que Stremio muestra
 el botón **Configurar** también en addons ya instalados (apunta a

@@ -20,7 +20,7 @@ test("preselecciona los idiomas de la URL", () => {
   assert.equal(checked.length, 2);
   assert.ok(checked.some((tag) => tag.includes('value="spa"')));
   assert.ok(checked.some((tag) => tag.includes('value="por"')));
-  assert.match(page, /<code id="manifest-url"[^>]*>https:\/\/stremio-addsubs\.example\/c\/spa,por\/manifest\.json<\/code>/);
+  assert.match(page, /id="manifest-url"[^>]*>https:\/\/stremio-addsubs\.example\/c\/spa,por\/manifest\.json</);
   assert.ok(page.includes('href="stremio://stremio-addsubs.example/c/spa,por/manifest.json"'));
 });
 
@@ -31,6 +31,6 @@ test("sin idiomas válidos vuelve a español e inglés", () => {
 
 test("el tope de idiomas está en la página", () => {
   assert.ok(page.includes(`Máximo ${MAX_LANGUAGES} idiomas`) || page.includes(`Máximo ' + MAX`));
-  assert.ok(page.includes(`const MAX = ${MAX_LANGUAGES};`));
+  assert.ok(page.includes(`MAX = ${MAX_LANGUAGES};`));
   assert.equal(MAX_LANGUAGES, 5);
 });
