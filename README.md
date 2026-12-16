@@ -18,6 +18,25 @@ Torrent en Stremio ──► nombre del release ──► IMDb ──► OpenSub
                                         carpeta Subtitulos ─┴─► addon local ──► Stremio
 ```
 
+## Instalación rápida
+
+La forma más simple es el **addon remoto**: no instala nada y funciona en
+escritorio, Android, TV y navegador. Pega esta URL en Stremio:
+
+```
+https://stremio-addsubs.kokoreto.workers.dev/manifest.json
+```
+
+| Plataforma | Dónde se pega |
+|---|---|
+| **Escritorio** | Addons → “Add addon” / “Instalar addon” → pega la URL → Instalar |
+| **Android** | Addons (abajo) → **“+”** / “Add addon” → pega la URL → Instalar |
+
+Tutorial paso a paso, con atajo `stremio://` y solución de problemas, en
+[`docs/instalacion.md`](docs/instalacion.md).
+
+¿Quieres el modo completo (corrige también FPS)? Sigue con la instalación local.
+
 ## El problema
 
 Stremio te ofrece subtítulos de *alguna* versión de la película, no de la tuya.
@@ -50,7 +69,7 @@ Resultado: subtítulos adelantados, atrasados o que se van desfasando solos.
 
 Sin dependencias externas: todo es biblioteca estándar.
 
-## Instalación
+## Instalación local (modo completo)
 
 ```bash
 git clone https://github.com/IvanGabrielYarupaitanRivera/stremio-addsubs.git
