@@ -44,6 +44,31 @@ export function isJunkSubtitle(name) {
   );
 }
 
+/** Patrón de «S01E02» en el nombre de un subtítulo. */
+const EPISODE_PATTERN = /\bS(\d{1,2})[ ._-]?E(\d{1,2})\b/i;
+
+/**
+ * Dice si el nombre delata un episodio que no es el que se pidió.
+ *
+ * OpenSubtitles a veces cuelga subtítulos de episodios (p. ej.
+ * «The.Big.Bang.Theory.S04E22.srt») de una película. Para una película
+ * (sin temporada/episodio) cualquier nombre con `SxxExx` sobra; para una
+ * serie, se descarta si la temporada/episodio no coincide.
+ *
+ * @param {string} name
+ * @param {string|number|undefined} season
+ * @param {string|number|undefined} episode
+ * @returns {boolean}
+ */
+export function isWrongEpisode(name, season, episode) {
+  const match = String(name ?? "").match(EPISODE_PATTERN);
+  if (!match) return false;
+  if (season === undefined || season === null || episode === undefined || episode === null) {
+    return true;
+  }
+  return Number(match[1]) !== Number(season) || Number(match[2]) !== Number(episode);
+}
+
 /**
  * Comprueba que un id de archivo de OpenSubtitles sea numérico.
  *

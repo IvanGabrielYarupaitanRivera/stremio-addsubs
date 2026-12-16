@@ -39,6 +39,17 @@ https://stremio-addsubs.kokoreto.workers.dev/manifest.json
 Por defecto trae **español e inglés**. Los códigos son los de OpenSubtitles:
 `spa` español, `eng` inglés, `por` portugués, `ita` italiano…
 
+Debajo, en la misma página, puedes afinar:
+
+- **¿Cómo prefieres el español?** «Latino» o «De España»: ordena primero las
+  pistas de ese sabor según el nombre del archivo (`latino`, `latinoam`,
+  `latam`, `lat` / `castellano`, `españa`, `spain`, `esp`). No quita ninguna.
+- **¿Cuántas pistas por idioma?** 1 (solo la mejor), 2 o 3 (todas).
+
+Todo viaja en la URL, por ejemplo:
+`https://stremio-addsubs.kokoreto.workers.dev/c/spa,eng,latino,n1/manifest.json`
+(`/c/spa,eng/manifest.json` sigue funcionando igual).
+
 ### 2. Añádelo a Stremio (escritorio)
 
 1. Abre **Stremio** y ve a **Complementos** (el icono de piezas de la barra

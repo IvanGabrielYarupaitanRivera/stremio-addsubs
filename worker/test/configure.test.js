@@ -34,3 +34,40 @@ test("el tope de idiomas está en la página", () => {
   assert.ok(page.includes(`MAX = ${MAX_LANGUAGES};`));
   assert.equal(MAX_LANGUAGES, 5);
 });
+
+test("por defecto no añade tokens de preferencia ni de pistas", () => {
+  assert.ok(page.includes("/c/spa,por/manifest.json"));
+  assert.match(page, /name="pref" value="any" checked/);
+  assert.match(page, /name="variants" value="3" checked/);
+});
+
+test("renderiza preferencia y cantidad de pistas en la URL", () => {
+  const custom = configurePage({
+    origin: "https://x.dev",
+    langs: ["spa", "eng"],
+    pref: "latino",
+    variants: 1,
+    version: "1.1.0",
+  });
+  assert.match(
+    custom,
+    /id="manifest-url"[^>]*>https:\/\/x\.dev\/c\/spa,eng,latino,n1\/manifest\.json</,
+  );
+  assert.ok(custom.includes('href="stremio://x.dev/c/spa,eng,latino,n1/manifest.json"'));
+  assert.match(custom, /name="pref" value="latino" checked/);
+  assert.match(custom, /name="variants" value="1" checked/);
+  assert.equal((custom.match(/name="pref" value="any" checked/g) ?? []).length, 0);
+});
+
+test("valores raros caen a los de por defecto", () => {
+  const odd = configurePage({
+    origin: "https://x.dev",
+    langs: ["spa"],
+    pref: "klingon",
+    variants: 9,
+    version: "1.1.0",
+  });
+  assert.ok(odd.includes("/c/spa/manifest.json"));
+  assert.match(odd, /name="pref" value="any" checked/);
+  assert.match(odd, /name="variants" value="3" checked/);
+});

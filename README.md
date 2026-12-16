@@ -26,7 +26,10 @@ escritorio, Android, TV y navegador.
 
 1. Abre la **página de configuración**:
    <https://stremio-addsubs.kokoreto.workers.dev/configure>
-   Marca tus idiomas (de 1 a 5) y pulsa **Instalar en Stremio** o **Copiar URL**.
+   Marca tus idiomas (de 1 a 5) y, si quieres, elige tu **preferencia de
+   español** («Latino» o «De España») y **cuántas pistas por idioma** quieres
+   (1 = solo la mejor, 3 = todas). Pulsa **Instalar en Stremio** o
+   **Copiar URL**.
 2. Si copiaste la URL, pégala en Stremio:
 
    | Plataforma | Ruta en Stremio |
@@ -157,12 +160,16 @@ Si no quieres instalar nada, hay una versión del addon viviendo en Cloudflare:
 https://stremio-addsubs.kokoreto.workers.dev/manifest.json
 ```
 
-Se pega en Stremio → Addons → instalar por URL y funciona en el celular, en la
-TV o en el navegador. Para elegir idiomas:
+Se pega en Stremio → Complementos → «+ Agregar complemento» y funciona en el
+celular, en la TV o en el navegador. Las opciones van en la URL: por ejemplo
+español e inglés, prefiriendo español latino y con una sola pista por idioma:
 
 ```
-https://stremio-addsubs.kokoreto.workers.dev/c/spa,eng,por/manifest.json
+https://stremio-addsubs.kokoreto.workers.dev/c/spa,eng,latino,n1/manifest.json
 ```
+
+(`latino` o `castellano` para la preferencia; `n1`, `n2` o `n3` para cuántas
+pistas por idioma; `/c/spa,eng,manifest.json` sigue funcionando igual).
 
 Diferencias: el addon remoto no puede leer el `.srt` que trae el torrent, así
 que empareja por **hash del archivo** y por **nombre del release**. Aun así
@@ -197,7 +204,7 @@ ver también en la guía web: <https://stremio-addsubs.kokoreto.workers.dev/guia
 
 ## Limitaciones
 
-- Solo **películas**. Las series necesitan temporada/episodio (en el roadmap).
+- El addon **local** solo entiende **películas**; el remoto ya soporta series.
 - Si el torrent no trae `.srt`, la referencia se descarga de OpenSubtitles y es
   menos fiable.
 - Si no existe un subtítulo decente para ese release, el programa avisa en vez
@@ -209,8 +216,9 @@ ver también en la guía web: <https://stremio-addsubs.kokoreto.workers.dev/guia
 
 - [x] Modo automático: detectar el inicio de reproducción y generar los
       subtítulos sin ejecutar nada.
+- [x] Preferencia latino/castellano y número de pistas por idioma (remoto).
+- [x] Configuración que vive en la URL (se comparte y se recarga).
 - [ ] Series (`S01E02`) en el addon local (el remoto ya las soporta).
-- [ ] Preferencia latino/castellano y configuración persistente.
 - [ ] Limpieza de subtítulos antiguos e historial.
 - [ ] Instalador con icono para Windows.
 
@@ -225,6 +233,8 @@ Estructura:
 ```
 addsubs/
   cli.py             # flujo principal
+  watcher.py         # modo automático (vigila la reproducción)
+  notify.py          # aviso flotante de Windows (Tkinter)
   models.py          # tipos: Cue, SyncResult, Torrent
   stremio.py         # cliente del servidor local de Stremio
   opensubtitles.py   # búsqueda de subtítulos
@@ -235,8 +245,10 @@ addsubs/
 tests/               # 36 pruebas de Python, sin red
 docs/                # documentación y capturas del tutorial (docs/img)
 worker/              # addon remoto (Cloudflare Workers): guía web, configuración,
-                     # DESIGN.md, imágenes y 26 pruebas
+                     # DESIGN.md, imágenes y 38 pruebas
 ```
+
+Historial de versiones: [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Licencia
 

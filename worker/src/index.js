@@ -3,7 +3,8 @@
  *
  * Rutas:
  *   GET /manifest.json                        addon por defecto (español + inglés)
- *   GET /c/<idiomas>/manifest.json            addon con idiomas a medida (ej. /c/spa,eng)
+ *   GET /c/<config>/manifest.json             addon con idiomas y preferencias
+ *                                              (ej. /c/spa,eng,latino,n1)
  *   GET /subtitles/<tipo>/<id>.json           lista de subtítulos (protocolo de Stremio)
  *   GET /sub/<token>.srt                      descarga y normaliza el subtítulo
  *   GET /                                     página de instalación
@@ -21,14 +22,13 @@ import { downloadLinkV1, isConfigured, searchV1 } from "./opensubtitles-v1.js";
 import { searchV3 } from "./osv3.js";
 import { configurePage } from "./configure.js";
 import { guidePage } from "./guide.js";
+import { parseConfigSegment } from "./paths.js";
 import { BOLETO_CSS } from "./styles.js";
-import { isAllowedUrl, isJunkSubtitle, isNumericId } from "./guards.js";
+import { isAllowedUrl, isJunkSubtitle, isNumericId, isWrongEpisode } from "./guards.js";
 import { cleanSrt, decodeSubtitle, maybeGunzip, shiftSrt, startTimes } from "./subtitles.js";
 
-const VERSION = "1.0.0";
-const DEFAULT_LANGS = ["spa", "eng"];
+const VERSION = "1.1.0";
 const CACHE_SECONDS = 3600;
-const MAX_LANGS = 5;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -50,23 +50,30 @@ export default {
     }
 
     try {
-      const { prefix, rest } = splitConfig(url.pathname);
-      const langs = langsFromPrefix(prefix);
+      const { prefix, rest, config } = splitConfig(url.pathname);
 
       if (rest === "/" || rest === "") {
-        return landing(url.origin, prefix, langs);
+        return landing(url.origin, prefix, config);
       }
       if (rest === "/manifest.json") {
-        return json(manifest(langs), 600);
+        return json(manifest(config.langs), 600);
       }
       if (rest === "/configure" || rest === "/configure/") {
-        return html(configurePage({ origin: url.origin, langs, version: VERSION }));
+        return html(
+          configurePage({
+            origin: url.origin,
+            langs: config.langs,
+            pref: config.pref,
+            variants: config.variants,
+            version: VERSION,
+          }),
+        );
       }
       if (rest === "/guia" || rest === "/guia/") {
         return html(guidePage({ version: VERSION }));
       }
       if (rest.startsWith("/subtitles/")) {
-        return await subtitles(request, url, rest, prefix, langs, ctx, env);
+        return await subtitles(request, url, rest, prefix, config, ctx, env);
       }
       if (rest.startsWith("/sub/")) {
         return await proxySubtitle(rest.slice("/sub/".length).replace(/\.srt$/, ""), env);
@@ -110,10 +117,11 @@ function manifest(langs) {
  *
  * @param {string} origin
  * @param {string} prefix
- * @param {string[]} langs
+ * @param {{langs: string[], pref: string|null, variants: number}} config
  * @returns {Response}
  */
-function landing(origin, prefix, langs) {
+function landing(origin, prefix, config) {
+  const langs = config.langs;
   const manifestUrl = `${origin}${prefix}/manifest.json`;
   const deepLink = `stremio://${origin.replace(/^https?:\/\//, "")}${prefix}/manifest.json`;
   const html = `<!doctype html>
@@ -142,7 +150,7 @@ function landing(origin, prefix, langs) {
     <div class="card-body">
       <p class="help">Hasta 5 idiomas por addon (vienen español e inglés). La página te da la URL lista.</p>
       <div class="actions">
-        <a class="btn primary" href="${origin}/configure">Elegir mis idiomas</a>
+        <a class="btn primary" href="${origin}${prefix}/configure">Elegir mis idiomas</a>
       </div>
     </div>
   </section>
@@ -201,11 +209,11 @@ function landing(origin, prefix, langs) {
  * @param {URL} url
  * @param {string} rest ruta sin el prefijo de configuración
  * @param {string} prefix prefijo de configuración (`""` o `/c/spa,eng`)
- * @param {string[]} langs
+ * @param {{langs: string[], pref: string|null, variants: number}} config
  * @param {{waitUntil: (p: Promise<unknown>) => void}} ctx
  * @returns {Promise<Response>}
  */
-async function subtitles(request, url, rest, prefix, langs, ctx, env) {
+async function subtitles(request, url, rest, prefix, config, ctx, env) {
   const cache = caches.default;
   const cacheKey = new Request(url.toString(), request);
   const cached = await cache.match(cacheKey);
@@ -218,9 +226,15 @@ async function subtitles(request, url, rest, prefix, langs, ctx, env) {
   const release = filename.replace(/\.[a-z0-9]{2,4}$/i, "");
   const hash = extra.get("videoHash") ?? "";
   const size = extra.get("videoSize") ?? "";
+  const { langs, pref, variants } = config;
 
   const items = [];
   const imdbNumber = imdb.replace("tt", "");
+  /** Descarta basura (TS/CAM…) y episodios que no son los pedidos. */
+  const usable = (candidate) => {
+    const name = nameOf(candidate);
+    return !isJunkSubtitle(name) && !isWrongEpisode(name, season, episode);
+  };
   for (const lang of langs) {
     const [byHash, byImdb] = await Promise.all([
       searchByHash(hash, size, lang),
@@ -230,24 +244,19 @@ async function subtitles(request, url, rest, prefix, langs, ctx, env) {
     const sameMovie = byHash.filter(
       (candidate) => !candidate.IDMovieImdb || String(candidate.IDMovieImdb) === imdbNumber,
     );
-    let candidates = rank([...sameMovie, ...byImdb], release, 3).filter(
-      (candidate) => !isJunkSubtitle(nameOf(candidate)),
-    );
+    // Se limpia antes de recortar: si no, la basura del top podría dejar la lista vacía.
+    let candidates = rank([...sameMovie, ...byImdb].filter(usable), release, variants, pref);
 
     // Respaldo 1 (sin cuenta): addon público OpenSubtitles v3 de Stremio.
     if (candidates.length === 0) {
       const fromV3 = await searchV3({ type, imdb, lang, season, episode, hash, size, filename });
-      candidates = rank(fromV3, release, 3).filter(
-        (candidate) => !isJunkSubtitle(nameOf(candidate)),
-      );
+      candidates = rank(fromV3.filter(usable), release, variants, pref);
     }
 
     // Respaldo 2 (opcional, con clave): API oficial de OpenSubtitles.com.
     if (candidates.length === 0 && isConfigured(env)) {
       const fromV1 = await searchV1(env, { imdb, lang, season, episode, hash, size });
-      candidates = rank(fromV1, release, 3).filter(
-        (candidate) => !isJunkSubtitle(nameOf(candidate)),
-      );
+      candidates = rank(fromV1.filter(usable), release, variants, pref);
     }
 
     for (const candidate of candidates) {
@@ -553,28 +562,13 @@ function lowerBound(values, target) {
  * Separa el prefijo de configuración del resto de la ruta.
  *
  * @param {string} pathname
- * @returns {{prefix: string, rest: string}}
+ * @returns {{prefix: string, rest: string, config: {langs: string[], pref: string|null, variants: number}}}
  */
 function splitConfig(pathname) {
-  const match = pathname.match(/^\/c\/([a-z,]+)(\/.*)?$/);
-  if (!match) return { prefix: "", rest: pathname };
-  return { prefix: `/c/${match[1]}`, rest: match[2] ?? "/" };
-}
-
-/**
- * Idiomas del prefijo (`/c/spa,eng`) o los de por defecto.
- *
- * @param {string} prefix
- * @returns {string[]}
- */
-function langsFromPrefix(prefix) {
-  if (!prefix) return DEFAULT_LANGS;
-  const langs = prefix
-    .replace("/c/", "")
-    .split(",")
-    .map((lang) => lang.trim())
-    .filter((lang) => /^[a-z]{3}$/.test(lang));
-  return langs.length ? langs.slice(0, MAX_LANGS) : DEFAULT_LANGS;
+  const match = pathname.match(/^\/c\/([a-z0-9,]+)(\/.*)?$/);
+  if (!match) return { prefix: "", rest: pathname, config: parseConfigSegment("") };
+  const segment = match[1];
+  return { prefix: `/c/${segment}`, rest: match[2] ?? "/", config: parseConfigSegment(segment) };
 }
 
 /**

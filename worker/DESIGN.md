@@ -104,6 +104,18 @@ components:
   chip-hover:
     backgroundColor: "{colors.highlight}"
     textColor: "{colors.primary}"
+  option-pill:
+    backgroundColor: "{colors.secondary}"
+    textColor: "{colors.primary}"
+    typography: "{typography.label}"
+    rounded: "{rounded.none}"
+    padding: 8px 14px
+  option-pill-selected:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+  option-pill-hover:
+    backgroundColor: "{colors.highlight}"
+    textColor: "{colors.primary}"
   button-primary:
     backgroundColor: "{colors.tertiary}"
     textColor: "{colors.on-tertiary}"

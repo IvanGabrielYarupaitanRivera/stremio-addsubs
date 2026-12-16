@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { isAllowedUrl, isJunkSubtitle, isNumericId } from "../src/guards.js";
+import { isAllowedUrl, isJunkSubtitle, isNumericId, isWrongEpisode } from "../src/guards.js";
 
 test("permite solo los hosts de subtítulos conocidos", () => {
   assert.equal(isAllowedUrl("https://dl.opensubtitles.org/en/download/filead/123.gz"), true);
@@ -31,4 +31,16 @@ test("valida ids numéricos", () => {
   assert.equal(isNumericId("abc"), false);
   assert.equal(isNumericId(""), false);
   assert.equal(isNumericId("123/../x"), false);
+});
+
+test("descarta episodios que no son los pedidos", () => {
+  // En una película (sin temporada/episodio) sobra cualquier SxxExx.
+  assert.equal(isWrongEpisode("The.Big.Bang.Theory.S04E22.srt", undefined, undefined), true);
+  assert.equal(isWrongEpisode("Iron.Man.2008.720p.BrRip.x264.YIFY.srt", undefined, undefined), false);
+  // En una serie debe coincidir temporada y episodio.
+  assert.equal(isWrongEpisode("Show.S01E02.720p.BluRay.srt", "1", "2"), false);
+  assert.equal(isWrongEpisode("Show.S01E02.720p.BluRay.srt", "1", "3"), true);
+  assert.equal(isWrongEpisode("Show.S02E02.srt", "1", "2"), true);
+  // Otros formatos sin SxxExx no se descartan.
+  assert.equal(isWrongEpisode("Show.1x02.srt", "1", "2"), false);
 });

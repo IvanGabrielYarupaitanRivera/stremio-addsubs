@@ -103,6 +103,32 @@ export const BOLETO_CSS = `  :root {
   }
   .chosen b { font-family: var(--mono); font-weight: 600; color: var(--ink); }
 
+  .group-label {
+    margin: 18px 0 0; font-size: 13px; font-weight: 800;
+    letter-spacing: .06em; text-transform: uppercase;
+  }
+  .group-help { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
+  .opt { position: relative; }
+  .opt input {
+    position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0;
+  }
+  .opt span {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+    background: var(--white); color: var(--ink);
+    border: 2px solid var(--ink); font-size: 14px; font-weight: 700;
+    cursor: pointer; user-select: none;
+    transition: background-color .12s ease-out, color .12s ease-out, transform .09s ease-out;
+  }
+  .opt:hover span { background: var(--yellow); }
+  .opt input:checked + span { background: var(--ink); color: var(--cream); }
+  .opt input:checked + span::before {
+    content: ""; width: 8px; height: 8px; margin-right: 8px;
+    background: var(--yellow);
+  }
+  .opt input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .opt:active span { transform: translate(1px, 1px); }
+
   .url {
     margin: 0 0 14px; padding: 12px;
     background: var(--cream); border: 2px solid var(--ink);
@@ -138,6 +164,7 @@ export const BOLETO_CSS = `  :root {
     .chip { font-size: 14px; padding: 8px 10px; }
     .card-head h2 { font-size: 12px; }
     .actions .btn { flex: 1 1 auto; }
+    .opt span { font-size: 13px; padding: 7px 11px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }

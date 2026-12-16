@@ -6,7 +6,12 @@ cualquier persona** que no quiera instalar Python.
 
 - URL base: `https://stremio-addsubs.kokoreto.workers.dev`
 - Manifest: `/manifest.json`
-- Idiomas a medida: `/c/spa,eng,por/manifest.json`
+- Con opciones: `/c/<config>/manifest.json`, por ejemplo
+  `/c/spa,eng,latino,n1/manifest.json`
+- Esas opciones viven en el segmento `<config>` (separadas por comas):
+  hasta 5 códigos de idioma de 3 letras, `latino` o `castellano` para
+  preferir el español, y `n1`/`n2`/`n3` para cuántas pistas dar por idioma
+  (por defecto 3). `/c/spa,eng/manifest.json` sigue funcionando igual.
 
 ## Cómo funciona
 
@@ -57,7 +62,11 @@ azul eléctrico y amarillo de subtítulo; pensada para que se entienda a la
 primera):
 
 1. **Paso 1 · Elige tus idiomas** — casillas para 30 idiomas (mínimo 1, máximo
-   5), contador y aviso si te pasas.
+   5), contador y aviso si te pasas. Debajo, dos grupos de opciones:
+   - **¿Cómo prefieres el español?**: «Me da igual», «Latino» o «De España».
+     Ordena primero las pistas de ese sabor según el nombre del archivo
+     (`latino`/`latinoam`/`latam`/`lat`; `castellano`/`españa`/`spain`/`esp`).
+   - **¿Cuántas pistas por idioma?**: 1 (solo la mejor), 2 o 3 (todas).
 2. **Paso 2 · Instálalo en Stremio** — la URL del manifest y el botón **Instalar
    en Stremio** (`stremio://…`) se actualizan en vivo; **Copiar URL** para
    pegarla a mano.
@@ -73,9 +82,10 @@ npx -y @google/design.md lint worker/DESIGN.md
 
 Detalles:
 
-- El estado vive en la ruta: `/c/spa,eng,por/configure` es enlazable y
+- El estado vive en la ruta: `/c/spa,eng,latino,n1/configure` es enlazable y
   recargable, y es exactamente la URL que abre el botón **Configurar** de
-  Stremio (reemplaza `manifest.json` por `configure`).
+  Stremio (reemplaza `manifest.json` por `configure`). Los tokens de la ruta se
+  interpretan en `src/paths.js`; los valores por defecto se omiten.
 - Si el JavaScript está desactivado, la página sigue mostrando la URL con los
   idiomas de la ruta.
 - Accesibilidad: contraste AA, foco visible, objetivos táctiles de 48 px,
@@ -171,10 +181,13 @@ cd worker
 npm test          # node --test, sin dependencias
 ```
 
-Cubren el filtro de hosts permitidos, el detector de subtítulos basura, el
-parser/limpiador/desplazador de SRT, la codificación del token, el orden del
-ranking, la página de configuración y la guía. El CI
-(`.github/workflows/worker.yml`) las ejecuta en cada push.
+Cubren el filtro de hosts permitidos, el detector de subtítulos basura y de
+episodios equivocados, el parser/limpiador/desplazador de SRT, la codificación
+del token, el orden del ranking (incluida la preferencia de español), la
+lectura/escritura de la configuración de la ruta, la página de configuración y
+la guía. El CI (`.github/workflows/worker.yml`) las ejecuta en cada push.
+Además, los candidatos basura se descartan **antes** de recortar a las N
+pistas por idioma, para que un TS/CAM del top no deje la lista vacía.
 
 ## Endpoints
 

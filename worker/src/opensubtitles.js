@@ -9,6 +9,11 @@
 const API = "https://rest.opensubtitles.org/search";
 const TIMEOUT_MS = 12000;
 
+//: Señales de español latinoamericano en el nombre del archivo.
+const LATINO_RE = /latino|latinoam|latam|(^|[.\-_ ])lat([.\-_ ]|$)/i;
+//: Señales de español de España (castellano).
+const SPAIN_RE = /castellano|espa[nñ]a|spain|(^|[.\-_ ])esp([.\-_ ]|$)|(^|[.\-_ ])spa([.\-_ ]|$)/i;
+
 /**
  * Busca subtítulos por hash del archivo (los hechos para ese archivo exacto).
  *
@@ -87,17 +92,43 @@ export function isSameRelease(candidate, release) {
 }
 
 /**
+ * Sabor de español que anuncia el nombre del subtítulo.
+ *
+ * Es una heurística por nombre de archivo: OpenSubtitles señala el latino con
+ * «latino/latinoam/latam» o un token `lat`, y el de España con
+ * «castellano/españa/spain» o `.esp.`/`.spa.`.
+ *
+ * @param {object} candidate
+ * @returns {"latino"|"castellano"|null}
+ */
+export function preferenceOf(candidate) {
+  const name = nameOf(candidate);
+  if (LATINO_RE.test(name)) return "latino";
+  if (SPAIN_RE.test(name)) return "castellano";
+  return null;
+}
+
+/**
  * Puntúa un candidato: hash exacto > mismo release > descargas.
+ *
+ * Si el usuario eligió preferencia de español, las pistas de ese sabor suman
+ * y las del sabor contrario restan (sin eliminar ninguna).
  *
  * @param {object} candidate
  * @param {string} release
+ * @param {"latino"|"castellano"|null} [pref]
  * @returns {number}
  */
-export function scoreOf(candidate, release) {
+export function scoreOf(candidate, release, pref = null) {
   let score = 0;
   if (candidate?.MatchedBy === "moviehash") score += 1000;
   if (isSameRelease(candidate, release)) score += 500;
   score += Math.min(200, downloadsOf(candidate) / 100);
+  if (pref) {
+    const flavour = preferenceOf(candidate);
+    if (flavour === pref) score += 120;
+    else if (flavour && flavour !== pref) score -= 60;
+  }
   return score;
 }
 
@@ -107,9 +138,10 @@ export function scoreOf(candidate, release) {
  * @param {object[]} candidates
  * @param {string} release
  * @param {number} [limit]
+ * @param {"latino"|"castellano"|null} [pref]
  * @returns {object[]}
  */
-export function rank(candidates, release, limit = 6) {
+export function rank(candidates, release, limit = 6, pref = null) {
   const seen = new Set();
   const unique = [];
   for (const candidate of candidates) {
@@ -118,7 +150,7 @@ export function rank(candidates, release, limit = 6) {
     seen.add(id);
     unique.push(candidate);
   }
-  unique.sort((a, b) => scoreOf(b, release) - scoreOf(a, release));
+  unique.sort((a, b) => scoreOf(b, release, pref) - scoreOf(a, release, pref));
   return unique.slice(0, limit);
 }
 

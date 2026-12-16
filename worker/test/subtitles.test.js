@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { decodeToken, encodeToken, rank } from "../src/opensubtitles.js";
+import { decodeToken, encodeToken, preferenceOf, rank } from "../src/opensubtitles.js";
 import { cleanSrt, decodeCp1252, shiftSrt, startTimes } from "../src/subtitles.js";
 
 const SAMPLE = [
@@ -83,4 +83,40 @@ test("ordena hash > mismo release > descargas", () => {
     "Thor.2011.720p.BrRip.264.YIFY.srt",
     "Otra.Cosa.srt",
   ]);
+});
+
+test("detecta el sabor del español por el nombre", () => {
+  assert.equal(preferenceOf({ SubFileName: "X.2010.SPA_Latinoam.srt" }), "latino");
+  assert.equal(preferenceOf({ SubFileName: "X.2010.lat.srt" }), "latino");
+  assert.equal(preferenceOf({ SubFileName: "X.2010.esp.srt" }), "castellano");
+  assert.equal(preferenceOf({ SubFileName: "X.2010.castellano.srt" }), "castellano");
+  assert.equal(preferenceOf({ SubFileName: "X.2010.srt" }), null);
+});
+
+test("la preferencia de español reordena las pistas", () => {
+  const candidates = [
+    { SubFileName: "Movie.2010.BluRay.720p.esp.srt", SubDownloadsCnt: "900" },
+    { SubFileName: "Movie.2010.BluRay.720p.SPA_Latinoam.srt", SubDownloadsCnt: "10" },
+    { SubFileName: "Movie.2010.BluRay.720p.srt", SubDownloadsCnt: "500" },
+  ];
+  const release = "Movie.2010.BluRay.720p";
+  const neutral = rank(candidates, release, 3).map((c) => c.SubFileName);
+  assert.equal(neutral[0], "Movie.2010.BluRay.720p.esp.srt");
+  assert.equal(neutral[1], "Movie.2010.BluRay.720p.srt");
+
+  const latino = rank(candidates, release, 3, "latino").map((c) => c.SubFileName);
+  assert.equal(latino[0], "Movie.2010.BluRay.720p.SPA_Latinoam.srt");
+
+  const spain = rank(candidates, release, 3, "castellano").map((c) => c.SubFileName);
+  assert.equal(spain[0], "Movie.2010.BluRay.720p.esp.srt");
+});
+
+test("el limite de variantes por idioma se respeta", () => {
+  const candidates = Array.from({ length: 6 }, (_, index) => ({
+    SubFileName: "Movie.2010." + index + ".srt",
+    SubDownloadsCnt: String(100 - index),
+  }));
+  assert.equal(rank(candidates, "Movie.2010", 1).length, 1);
+  assert.equal(rank(candidates, "Movie.2010", 2).length, 2);
+  assert.equal(rank(candidates, "Movie.2010", 3).length, 3);
 });

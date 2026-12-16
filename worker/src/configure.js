@@ -11,6 +11,14 @@
  */
 
 import { BOLETO_CSS } from "./styles.js";
+import {
+  buildConfigSegment,
+  DEFAULT_LANGS,
+  DEFAULT_VARIANTS,
+  MAX_LANGS,
+  MAX_VARIANTS,
+  PREFERENCES,
+} from "./paths.js";
 
 /** Idiomas ofrecidos: código de OpenSubtitles + nombre nativo. */
 export const LANGUAGES = [
@@ -47,19 +55,25 @@ export const LANGUAGES = [
 ];
 
 /** Máximo de idiomas por addon (igual que en el Worker). */
-export const MAX_LANGUAGES = 5;
+export const MAX_LANGUAGES = MAX_LANGS;
 
 /**
  * Genera el HTML de la página de configuración.
  *
- * @param {{origin: string, prefix: string, langs: string[], version: string}} options
+ * @param {{origin: string, prefix?: string, langs: string[], version: string, pref?: string|null, variants?: number}} options
  * @returns {string}
  */
-export function configurePage({ origin, prefix, langs, version }) {
+export function configurePage({ origin, langs, version, pref = null, variants = DEFAULT_VARIANTS }) {
   const known = new Set(LANGUAGES.map(([code]) => code));
   const selected = [...new Set(langs)].filter((code) => known.has(code));
-  const initial = selected.length ? selected : ["spa", "eng"];
-  const path = `/c/${initial.join(",")}/manifest.json`;
+  const initial = selected.length ? selected : [...DEFAULT_LANGS];
+  const initialPref = PREFERENCES.includes(pref) ? pref : null;
+  const initialVariants =
+    Number.isInteger(Number(variants)) && Number(variants) >= 1 && Number(variants) <= MAX_VARIANTS
+      ? Number(variants)
+      : DEFAULT_VARIANTS;
+  const segment = buildConfigSegment({ langs: initial, pref: initialPref, variants: initialVariants });
+  const path = `/c/${segment}/manifest.json`;
   const manifestUrl = `${origin}${path}`;
   const deepLink = `stremio://${origin.replace(/^https?:\/\//, "")}${path}`;
 
@@ -102,6 +116,22 @@ ${chips}
       </div>
       <p class="notice" id="notice" role="status" aria-live="polite"></p>
       <p class="chosen">Elegidos: <b id="order">${initial.join(" · ")}</b></p>
+
+      <p class="group-label" id="pref-label">¿Cómo prefieres el español?</p>
+      <p class="group-help">Solo ordena las pistas de español; nunca quita idiomas.</p>
+      <div class="opts" role="radiogroup" aria-labelledby="pref-label">
+        <label class="opt"><input type="radio" name="pref" value="any"${initialPref ? "" : " checked"}><span>Me da igual</span></label>
+        <label class="opt"><input type="radio" name="pref" value="latino"${initialPref === "latino" ? " checked" : ""}><span>Latino</span></label>
+        <label class="opt"><input type="radio" name="pref" value="castellano"${initialPref === "castellano" ? " checked" : ""}><span>De España</span></label>
+      </div>
+
+      <p class="group-label" id="variants-label">¿Cuántas pistas por idioma?</p>
+      <p class="group-help">Con 1 solo verás la mejor; con 3 puedes probar alternativas.</p>
+      <div class="opts" role="radiogroup" aria-labelledby="variants-label">
+        <label class="opt"><input type="radio" name="variants" value="1"${initialVariants === 1 ? " checked" : ""}><span>1 · Solo la mejor</span></label>
+        <label class="opt"><input type="radio" name="variants" value="2"${initialVariants === 2 ? " checked" : ""}><span>2</span></label>
+        <label class="opt"><input type="radio" name="variants" value="3"${initialVariants === 3 ? " checked" : ""}><span>3 · Todas</span></label>
+      </div>
     </div>
   </section>
 
@@ -111,7 +141,7 @@ ${chips}
       <span class="badge">URL</span>
     </div>
     <div class="card-body">
-      <p class="help">Toca el botón azul. Si no se abre Stremio, copia esta dirección y pégala en Stremio → Addons → «Add addon».</p>
+      <p class="help">Toca el botón azul. Si no se abre Stremio, copia esta dirección y pégala en Stremio → Complementos → «+ Agregar complemento».</p>
       <p class="url" id="manifest-url" title="${manifestUrl}">${manifestUrl}</p>
       <div class="actions">
         <a class="btn primary" id="install" href="${deepLink}">Instalar en Stremio</a>
@@ -143,6 +173,8 @@ ${chips}
   'use strict';
   var MAX = ${MAX_LANGUAGES};
   var boxes = Array.prototype.slice.call(document.querySelectorAll('input[name="lang"]'));
+  var prefs = Array.prototype.slice.call(document.querySelectorAll('input[name="pref"]'));
+  var variantBoxes = Array.prototype.slice.call(document.querySelectorAll('input[name="variants"]'));
   var urlEl = document.getElementById('manifest-url');
   var installEl = document.getElementById('install');
   var copyEl = document.getElementById('copy');
@@ -162,9 +194,26 @@ ${chips}
     noticeTimer = setTimeout(function () { noticeEl.textContent = ''; }, 4000);
   }
 
+  function radioValue(list) {
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].checked) return list[i].value;
+    }
+    return '';
+  }
+
+  function configSegment(langs) {
+    var tokens = langs.slice();
+    var pref = radioValue(prefs);
+    if (pref === 'latino' || pref === 'castellano') tokens.push(pref);
+    var variants = Number(radioValue(variantBoxes) || 3);
+    if (variants !== 3) tokens.push('n' + variants);
+    return tokens.join(',');
+  }
+
   function update() {
     var langs = selected();
-    var tail = '/c/' + langs.join(',') + '/manifest.json';
+    var seg = configSegment(langs);
+    var tail = '/c/' + seg + '/manifest.json';
     var manifest = location.origin + tail;
     urlEl.textContent = manifest;
     urlEl.title = manifest;
@@ -173,9 +222,13 @@ ${chips}
     countEl.textContent = langs.length;
     orderEl.textContent = langs.join(' · ');
     if (langs.length) {
-      history.replaceState(null, '', '/c/' + langs.join(',') + '/configure');
+      history.replaceState(null, '', '/c/' + seg + '/configure');
     }
   }
+
+  prefs.concat(variantBoxes).forEach(function (radio) {
+    radio.addEventListener('change', update);
+  });
 
   boxes.forEach(function (box) {
     box.addEventListener('change', function () {
