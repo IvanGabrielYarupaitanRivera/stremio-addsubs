@@ -17,12 +17,14 @@ import {
   searchByHash,
   searchByImdb,
 } from "./opensubtitles.js";
+import { downloadLinkV1, isConfigured, searchV1 } from "./opensubtitles-v1.js";
 import { isAllowedUrl, isJunkSubtitle, isNumericId } from "./guards.js";
 import { cleanSrt, decodeSubtitle, maybeGunzip, shiftSrt, startTimes } from "./subtitles.js";
 
 const VERSION = "1.0.0";
 const DEFAULT_LANGS = ["spa", "eng"];
 const CACHE_SECONDS = 3600;
+const MAX_LANGS = 5;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -33,32 +35,36 @@ const CORS = {
 export default {
   /**
    * @param {Request} request
-   * @param {unknown} _env
+   * @param {{OPENSUBTITLES_API_KEY?: string}} env
    * @param {{waitUntil: (p: Promise<unknown>) => void}} ctx
    * @returns {Promise<Response>}
    */
-  async fetch(request, _env, ctx) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS });
     }
 
-    const { prefix, rest } = splitConfig(url.pathname);
-    const langs = langsFromPrefix(prefix);
+    try {
+      const { prefix, rest } = splitConfig(url.pathname);
+      const langs = langsFromPrefix(prefix);
 
-    if (rest === "/" || rest === "") {
-      return landing(url.origin, prefix, langs);
+      if (rest === "/" || rest === "") {
+        return landing(url.origin, prefix, langs);
+      }
+      if (rest === "/manifest.json") {
+        return json(manifest(langs), 3600);
+      }
+      if (rest.startsWith("/subtitles/")) {
+        return await subtitles(request, url, rest, prefix, langs, ctx, env);
+      }
+      if (rest.startsWith("/sub/")) {
+        return await proxySubtitle(rest.slice("/sub/".length).replace(/\.srt$/, ""), env);
+      }
+      return text("No encontrado", 404);
+    } catch {
+      return json({ subtitles: [] }, 60);
     }
-    if (rest === "/manifest.json") {
-      return json(manifest(langs), 3600);
-    }
-    if (rest.startsWith("/subtitles/")) {
-      return subtitles(request, url, rest, prefix, langs, ctx);
-    }
-    if (rest.startsWith("/sub/")) {
-      return proxySubtitle(rest.slice("/sub/".length).replace(/\.srt$/, ""));
-    }
-    return text("No encontrado", 404);
   },
 };
 
@@ -131,14 +137,14 @@ function landing(origin, prefix, langs) {
  * @param {{waitUntil: (p: Promise<unknown>) => void}} ctx
  * @returns {Promise<Response>}
  */
-async function subtitles(request, url, rest, prefix, langs, ctx) {
+async function subtitles(request, url, rest, prefix, langs, ctx, env) {
   const cache = caches.default;
   const cacheKey = new Request(url.toString(), request);
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
 
   const { imdb, season, episode, extra } = parseRequest(rest);
-  if (!imdb) return json({ subtitles: [] }, 60);
+  if (!/^tt\d{6,9}$/.test(imdb)) return json({ subtitles: [] }, 60);
 
   const filename = extra.get("filename") ?? "";
   const release = filename.replace(/\.[a-z0-9]{2,4}$/i, "");
@@ -156,10 +162,36 @@ async function subtitles(request, url, rest, prefix, langs, ctx) {
     const sameMovie = byHash.filter(
       (candidate) => !candidate.IDMovieImdb || String(candidate.IDMovieImdb) === imdbNumber,
     );
-    const candidates = rank([...sameMovie, ...byImdb], release, 3).filter(
+    let candidates = rank([...sameMovie, ...byImdb], release, 3).filter(
       (candidate) => !isJunkSubtitle(nameOf(candidate)),
     );
+
+    // Respaldo: si la API antigua no da nada, se prueba la API oficial v1.
+    if (candidates.length === 0 && isConfigured(env)) {
+      const fromV1 = await searchV1(env, { imdb, lang, season, episode, hash, size });
+      candidates = rank(fromV1, release, 3).filter(
+        (candidate) => !isJunkSubtitle(nameOf(candidate)),
+      );
+    }
+
     for (const candidate of candidates) {
+      if (candidate.source === "v1") {
+        const fileId = String(candidate.IDSubtitleFile ?? "");
+        if (!isNumericId(fileId)) continue;
+        items.push({
+          id: fileId,
+          url: `${url.origin}${prefix}/sub/${encodeToken({
+            v1: fileId,
+            imdb,
+            rel: release,
+            lang,
+            v: 4,
+          })}.srt`,
+          lang,
+          name: nameOf(candidate),
+        });
+        continue;
+      }
       const link = String(candidate.SubDownloadLink ?? "");
       if (!link || !isAllowedUrl(link)) continue;
       items.push({
@@ -170,7 +202,7 @@ async function subtitles(request, url, rest, prefix, langs, ctx) {
           imdb,
           rel: release,
           lang,
-          v: 3,
+          v: 4,
         })}.srt`,
         lang,
         name: nameOf(candidate),
@@ -216,7 +248,7 @@ function parseRequest(rest) {
  * @param {string} token
  * @returns {Promise<Response>}
  */
-async function proxySubtitle(token) {
+async function proxySubtitle(token, env) {
   let payload;
   try {
     payload = decodeToken(token);
@@ -225,17 +257,20 @@ async function proxySubtitle(token) {
   }
 
   const hasUrl = payload && typeof payload.url === "string" && payload.url !== "";
-  if (!payload || (hasUrl && !isAllowedUrl(payload.url)) || (!hasUrl && !isNumericId(payload.id))) {
-    return text("Token inválido", 400);
-  }
+  const valid =
+    payload &&
+    ((hasUrl && isAllowedUrl(payload.url)) ||
+      (!hasUrl && isNumericId(payload.id)) ||
+      isNumericId(payload.v1));
+  if (!valid) return text("Token inválido", 400);
 
-  const original = await downloadText(payload);
+  const original = await downloadText(payload, env);
   if (!original) return text("No se pudo descargar el subtítulo", 502);
 
   let body = original;
   if (payload.lang && payload.lang !== "eng" && payload.imdb && payload.rel) {
     try {
-      body = (await resync(original, payload)) ?? original;
+      body = (await resync(original, payload, env)) ?? original;
     } catch {
       // si falla la re-sincronización se sirve el original
     }
@@ -253,12 +288,18 @@ async function proxySubtitle(token) {
 /**
  * Descarga un subtítulo y lo devuelve limpio, probando las fuentes disponibles.
  *
- * @param {{url?: string, id?: string}} payload
+ * @param {{url?: string, id?: string, v1?: string}} payload
+ * @param {{OPENSUBTITLES_API_KEY?: string}} env
  * @returns {Promise<string|null>}
  */
-async function downloadText(payload) {
+async function downloadText(payload, env) {
+  let v1Link = null;
+  if (isNumericId(payload.v1)) {
+    v1Link = await downloadLinkV1(env, payload.v1);
+  }
   const sources = [
     isAllowedUrl(payload.url) ? payload.url : null,
+    v1Link,
     isNumericId(payload.id)
       ? `https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/${payload.id}`
       : null,
@@ -281,20 +322,40 @@ async function downloadText(payload) {
 }
 
 /**
+ * Busca el subtítulo inglés de referencia (API antigua y, si falla, la v1).
+ *
+ * @param {{OPENSUBTITLES_API_KEY?: string}} env
+ * @param {string} imdb
+ * @param {string} release
+ * @returns {Promise<{url?: string, id?: string, v1?: string}|null>}
+ */
+async function findReference(env, imdb, release) {
+  const legacy = rank(await searchByImdb(imdb, "eng", {}), release, 2);
+  if (legacy.length && legacy[0].SubDownloadLink) {
+    return { url: String(legacy[0].SubDownloadLink), id: String(legacy[0].IDSubtitleFile ?? "") };
+  }
+  if (isConfigured(env)) {
+    const fromV1 = rank(await searchV1(env, { imdb, lang: "eng" }), release, 2);
+    if (fromV1.length && isNumericId(fromV1[0].IDSubtitleFile)) {
+      return { v1: String(fromV1[0].IDSubtitleFile) };
+    }
+  }
+  return null;
+}
+
+/**
  * Corrige el desfase del subtítulo usando el inglés del mismo release.
  *
  * @param {string} text subtítulo ya limpio
  * @param {{imdb: string, rel: string}} payload
+ * @param {{OPENSUBTITLES_API_KEY?: string}} env
  * @returns {Promise<string|null>} subtítulo corregido, o null si no mejora
  */
-async function resync(text, payload) {
-  const candidates = rank(await searchByImdb(payload.imdb, "eng", {}), payload.rel, 2);
-  if (!candidates.length) return null;
+async function resync(text, payload, env) {
+  const referencePayload = await findReference(env, payload.imdb, payload.rel);
+  if (!referencePayload) return null;
 
-  const reference = await downloadText({
-    url: candidates[0].SubDownloadLink,
-    id: String(candidates[0].IDSubtitleFile ?? ""),
-  });
+  const reference = await downloadText(referencePayload, env);
   if (!reference) return null;
 
   const refTimes = startTimes(reference);
@@ -411,8 +472,12 @@ function splitConfig(pathname) {
  */
 function langsFromPrefix(prefix) {
   if (!prefix) return DEFAULT_LANGS;
-  const langs = prefix.replace("/c/", "").split(",").filter(Boolean);
-  return langs.length ? langs : DEFAULT_LANGS;
+  const langs = prefix
+    .replace("/c/", "")
+    .split(",")
+    .map((lang) => lang.trim())
+    .filter((lang) => /^[a-z]{3}$/.test(lang));
+  return langs.length ? langs.slice(0, MAX_LANGS) : DEFAULT_LANGS;
 }
 
 /**

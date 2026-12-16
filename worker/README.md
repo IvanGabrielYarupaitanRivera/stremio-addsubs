@@ -49,6 +49,43 @@ desfasado y se sirvió ya corregido, pasando de 92% a 93% con desfase 0,00 s.
 
 Si no hay inglés del release o el subtítulo ya encaja (≥95%), se sirve tal cual.
 
+## Respaldo: API oficial de OpenSubtitles (v1)
+
+La búsqueda principal usa la API antigua (`rest.opensubtitles.org`). Si para un
+idioma no devuelve nada (caída, cambio o simplemente sin resultados), se prueba
+la **API oficial** en `api.opensubtitles.com/api/v1`:
+
+1. `GET /subtitles?imdb_id=…&languages=es` (o `moviehash`, `season_number`…).
+2. Los resultados se adaptan al mismo formato interno, así que el ranking, el
+   filtro de basura y la re-sincronización funcionan igual.
+3. La descarga es en dos pasos: `POST /download` con el `file_id` devuelve un
+   enlace firmado de `dl.opensubtitles.com`, que se descarga y procesa como
+   siempre.
+4. Los códigos de idioma se traducen solos: `spa → es`, `eng → en`,
+   `por → pt-BR`…
+
+### Activarla
+
+La API v1 necesita una clave gratuita:
+
+1. Crea una cuenta en <https://www.opensubtitles.com> y pide una clave de API
+   (**consumers** → *API key*).
+2. Guárdala como secreto del Worker:
+
+   ```bash
+   cd worker
+   npx wrangler secret put OPENSUBTITLES_API_KEY
+   # pega la clave cuando la pida
+   npx wrangler deploy
+   ```
+
+Para desarrollo local, crea `worker/.dev.vars` con
+`OPENSUBTITLES_API_KEY=tu_clave` (está en `.gitignore`).
+
+Sin clave, el respaldo simplemente no se usa: el addon sigue funcionando con
+la API antigua. El plan gratuito de la v1 tiene límites diarios, por eso solo
+se consulta cuando la principal no encuentra nada.
+
 ## Seguridad y privacidad
 
 El Worker es público, así que no confía en lo que llega por la URL:

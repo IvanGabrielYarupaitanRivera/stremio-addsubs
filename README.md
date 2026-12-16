@@ -128,6 +128,9 @@ Diferencias: el addon remoto no puede leer el `.srt` que trae el torrent, así
 que empareja por **hash del archivo** y por **nombre del release**. Aun así
 corrige el desfase: al servir cada subtítulo busca el inglés del mismo release y
 ajusta los tiempos si hace falta (ver [`worker/README.md`](worker/README.md)).
+Si la API antigua de OpenSubtitles no devuelve nada, el Worker recurre como
+respaldo a la API oficial v1 (basta con guardar una clave gratuita como secreto
+`OPENSUBTITLES_API_KEY`; sin ella, el respaldo simplemente no se usa).
 El código está en [`worker/`](worker/) (Cloudflare Workers, plan gratuito).
 
 ## Cómo funciona la sincronización

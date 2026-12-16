@@ -1,0 +1,3 @@
+# Copia este archivo a .dev.vars para desarrollo local.
+# Clave gratuita de https://www.opensubtitles.com (consumers -> API key).
+OPENSUBTITLES_API_KEY=
