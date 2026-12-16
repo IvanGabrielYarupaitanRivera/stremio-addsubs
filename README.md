@@ -1,6 +1,7 @@
 # Stremio AddSubs
 
 [![tests](https://github.com/IvanGabrielYarupaitanRivera/stremio-addsubs/actions/workflows/tests.yml/badge.svg)](https://github.com/IvanGabrielYarupaitanRivera/stremio-addsubs/actions/workflows/tests.yml)
+[![worker tests](https://github.com/IvanGabrielYarupaitanRivera/stremio-addsubs/actions/workflows/worker.yml/badge.svg)](https://github.com/IvanGabrielYarupaitanRivera/stremio-addsubs/actions/workflows/worker.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Subtítulos que **sí** están sincronizados con la película que estás viendo en
@@ -178,7 +179,8 @@ addsubs/
   subtitles.py       # parser/escritor SRT
   sync.py            # desfase y corrección de FPS
   addon/server.py    # addon local para Stremio
-tests/               # 14 pruebas, sin red
+tests/               # 14 pruebas de Python, sin red
+worker/              # addon remoto (Cloudflare Workers) + sus 11 pruebas
 docs/                # documentación técnica
 ```
 

@@ -17,6 +17,7 @@ import {
   searchByHash,
   searchByImdb,
 } from "./opensubtitles.js";
+import { isAllowedUrl, isJunkSubtitle, isNumericId } from "./guards.js";
 import { cleanSrt, decodeSubtitle, maybeGunzip, shiftSrt, startTimes } from "./subtitles.js";
 
 const VERSION = "1.0.0";
@@ -56,9 +57,6 @@ export default {
     }
     if (rest.startsWith("/sub/")) {
       return proxySubtitle(rest.slice("/sub/".length).replace(/\.srt$/, ""));
-    }
-    if (rest === "/debug") {
-      return debug(url);
     }
     return text("No encontrado", 404);
   },
@@ -146,9 +144,6 @@ async function subtitles(request, url, rest, prefix, langs, ctx) {
   const release = filename.replace(/\.[a-z0-9]{2,4}$/i, "");
   const hash = extra.get("videoHash") ?? "";
   const size = extra.get("videoSize") ?? "";
-  console.log(
-    `subtitles imdb=${imdb} lang=${langs.join(",")} hash=${hash || "-"} size=${size || "-"} file=${filename || "-"}`,
-  );
 
   const items = [];
   const imdbNumber = imdb.replace("tt", "");
@@ -161,10 +156,12 @@ async function subtitles(request, url, rest, prefix, langs, ctx) {
     const sameMovie = byHash.filter(
       (candidate) => !candidate.IDMovieImdb || String(candidate.IDMovieImdb) === imdbNumber,
     );
-    const candidates = rank([...sameMovie, ...byImdb], release, 6);
+    const candidates = rank([...sameMovie, ...byImdb], release, 3).filter(
+      (candidate) => !isJunkSubtitle(nameOf(candidate)),
+    );
     for (const candidate of candidates) {
       const link = String(candidate.SubDownloadLink ?? "");
-      if (!link) continue;
+      if (!link || !isAllowedUrl(link)) continue;
       items.push({
         id: String(candidate.IDSubtitleFile ?? nameOf(candidate)),
         url: `${url.origin}${prefix}/sub/${encodeToken({
@@ -227,6 +224,11 @@ async function proxySubtitle(token) {
     return text("Token inválido", 400);
   }
 
+  const hasUrl = payload && typeof payload.url === "string" && payload.url !== "";
+  if (!payload || (hasUrl && !isAllowedUrl(payload.url)) || (!hasUrl && !isNumericId(payload.id))) {
+    return text("Token inválido", 400);
+  }
+
   const original = await downloadText(payload);
   if (!original) return text("No se pudo descargar el subtítulo", 502);
 
@@ -234,8 +236,8 @@ async function proxySubtitle(token) {
   if (payload.lang && payload.lang !== "eng" && payload.imdb && payload.rel) {
     try {
       body = (await resync(original, payload)) ?? original;
-    } catch (error) {
-      console.log(`resync error: ${error}`);
+    } catch {
+      // si falla la re-sincronización se sirve el original
     }
   }
 
@@ -256,8 +258,8 @@ async function proxySubtitle(token) {
  */
 async function downloadText(payload) {
   const sources = [
-    payload.url,
-    payload.id
+    isAllowedUrl(payload.url) ? payload.url : null,
+    isNumericId(payload.id)
       ? `https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/${payload.id}`
       : null,
   ].filter(Boolean);
@@ -301,9 +303,6 @@ async function resync(text, payload) {
 
   const base = scoreAt(times, refTimes, 0);
   const best = bestShift(times, refTimes);
-  console.log(
-    `resync rel=${payload.rel} base=${(base * 100).toFixed(0)}% best=${(best.score * 100).toFixed(0)}% shift=${best.shift.toFixed(2)}`,
-  );
 
   if (base >= 0.95) return null; // ya encaja: no tocar
   if (Math.abs(best.shift) < 0.15 || best.score < base - 0.005) return null;
@@ -391,27 +390,6 @@ function lowerBound(values, target) {
 // ---------------------------------------------------------------------------
 // Utilidades
 // ---------------------------------------------------------------------------
-
-/**
- * Diagnóstico: hace una petición y devuelve estado, tamaño y primeras letras.
- *
- * @param {URL} url
- * @returns {Promise<Response>}
- */
-async function debug(url) {
-  const target = url.searchParams.get("u") ?? "";
-  if (!target) return text("falta ?u=", 400);
-  try {
-    const response = await fetch(target, { headers: { "User-Agent": "stremio-addsubs/1.0" } });
-    const body = await response.text();
-    return json(
-      { status: response.status, length: body.length, head: body.slice(0, 200) },
-      0,
-    );
-  } catch (error) {
-    return json({ error: String(error) }, 0);
-  }
-}
 
 /**
  * Separa el prefijo de configuración del resto de la ruta.

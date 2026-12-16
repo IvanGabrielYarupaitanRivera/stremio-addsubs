@@ -49,6 +49,32 @@ desfasado y se sirvió ya corregido, pasando de 92% a 93% con desfase 0,00 s.
 
 Si no hay inglés del release o el subtítulo ya encaja (≥95%), se sirve tal cual.
 
+## Seguridad y privacidad
+
+El Worker es público, así que no confía en lo que llega por la URL:
+
+- **Solo descarga de fuentes permitidas**: `dl.opensubtitles.org`,
+  `dl.opensubtitles.com` y `subs5.strem.io` (https). Un token fabricado con
+  cualquier otra URL responde 400 y no se pide.
+- **Id de archivo numérico**: el `id` de respaldo solo se acepta si es dígitos.
+- **Sin ruta de diagnóstico**: no hay `/debug` ni proxy genérico.
+- **Sin registro de lo que ves**: no se escriben logs con el nombre del archivo
+  ni el release.
+- **Filtro de basura**: se descartan los subtítulos de TS, CAM, screener… y se
+  devuelven como máximo **3 variantes por idioma** (antes 6, con basura).
+- **Caché**: las listas y los subtítulos se cachean en el borde de Cloudflare.
+
+## Pruebas
+
+```bash
+cd worker
+npm test          # node --test, sin dependencias
+```
+
+Cubren el filtro de hosts permitidos, el detector de subtítulos basura, el
+parser/limpiador/desplazador de SRT, la codificación del token y el orden del
+ranking. El CI (`.github/workflows/worker.yml`) las ejecuta en cada push.
+
 ## Endpoints
 
 | Ruta | Devuelve |
