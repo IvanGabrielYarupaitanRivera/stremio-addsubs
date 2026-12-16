@@ -129,8 +129,9 @@ que empareja por **hash del archivo** y por **nombre del release**. Aun así
 corrige el desfase: al servir cada subtítulo busca el inglés del mismo release y
 ajusta los tiempos si hace falta (ver [`worker/README.md`](worker/README.md)).
 Si la API antigua de OpenSubtitles no devuelve nada, el Worker recurre como
-respaldo a la API oficial v1 (basta con guardar una clave gratuita como secreto
-`OPENSUBTITLES_API_KEY`; sin ella, el respaldo simplemente no se usa).
+respaldo al addon público OpenSubtitles v3 (sin crear ninguna cuenta) y, si
+ese tampoco tiene, a la API oficial v1 (esta sí opcional y con clave gratuita;
+sin ella simplemente no se usa).
 El código está en [`worker/`](worker/) (Cloudflare Workers, plan gratuito).
 
 ## Cómo funciona la sincronización

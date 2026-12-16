@@ -19,7 +19,7 @@ const TIME_LINE = /(\d\d):(\d\d):(\d\d)[,.](\d\d\d)\s*-->\s*(\d\d):(\d\d):(\d\d)
 
 /** Bloques de publicidad que algunos subtítulos traen al principio. */
 const AD_PATTERN =
-  /osdb\.link|opensubtitles\.org|conviértete en miembro|watch online|califica este subt[ií]tulo|subtitulado por|cansado de buscar|descarga(la|r)? (la )?app|https?:\/\/|www\./i;
+  /osdb\.link|opensubtitles\.[a-z]{2,4}|conviértete en miembro|watch online|califica este subt[ií]tulo|subtitulado por|cansado de buscar|subtitles for any video|descarga(la|r)? (la )?app|https?:\/\/|www\./i;
 
 /** Un bloque de publicidad nunca es más largo que esto. */
 const AD_MAX_LENGTH = 200;

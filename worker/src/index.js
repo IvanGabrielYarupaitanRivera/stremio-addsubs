@@ -18,6 +18,7 @@ import {
   searchByImdb,
 } from "./opensubtitles.js";
 import { downloadLinkV1, isConfigured, searchV1 } from "./opensubtitles-v1.js";
+import { searchV3 } from "./osv3.js";
 import { isAllowedUrl, isJunkSubtitle, isNumericId } from "./guards.js";
 import { cleanSrt, decodeSubtitle, maybeGunzip, shiftSrt, startTimes } from "./subtitles.js";
 
@@ -143,7 +144,7 @@ async function subtitles(request, url, rest, prefix, langs, ctx, env) {
   const cached = await cache.match(cacheKey);
   if (cached) return cached;
 
-  const { imdb, season, episode, extra } = parseRequest(rest);
+  const { type, imdb, season, episode, extra } = parseRequest(rest);
   if (!/^tt\d{6,9}$/.test(imdb)) return json({ subtitles: [] }, 60);
 
   const filename = extra.get("filename") ?? "";
@@ -166,7 +167,15 @@ async function subtitles(request, url, rest, prefix, langs, ctx, env) {
       (candidate) => !isJunkSubtitle(nameOf(candidate)),
     );
 
-    // Respaldo: si la API antigua no da nada, se prueba la API oficial v1.
+    // Respaldo 1 (sin cuenta): addon público OpenSubtitles v3 de Stremio.
+    if (candidates.length === 0) {
+      const fromV3 = await searchV3({ type, imdb, lang, season, episode, hash, size, filename });
+      candidates = rank(fromV3, release, 3).filter(
+        (candidate) => !isJunkSubtitle(nameOf(candidate)),
+      );
+    }
+
+    // Respaldo 2 (opcional, con clave): API oficial de OpenSubtitles.com.
     if (candidates.length === 0 && isConfigured(env)) {
       const fromV1 = await searchV1(env, { imdb, lang, season, episode, hash, size });
       candidates = rank(fromV1, release, 3).filter(
@@ -185,6 +194,9 @@ async function subtitles(request, url, rest, prefix, langs, ctx, env) {
             imdb,
             rel: release,
             lang,
+            type,
+            s: season,
+            ep: episode,
             v: 4,
           })}.srt`,
           lang,
@@ -202,6 +214,9 @@ async function subtitles(request, url, rest, prefix, langs, ctx, env) {
           imdb,
           rel: release,
           lang,
+          type,
+          s: season,
+          ep: episode,
           v: 4,
         })}.srt`,
         lang,
@@ -322,20 +337,35 @@ async function downloadText(payload, env) {
 }
 
 /**
- * Busca el subtítulo inglés de referencia (API antigua y, si falla, la v1).
+ * Busca el subtítulo inglés de referencia (API antigua → v3 público → v1).
  *
  * @param {{OPENSUBTITLES_API_KEY?: string}} env
- * @param {string} imdb
- * @param {string} release
+ * @param {{imdb: string, rel: string, type?: string, s?: string, ep?: string}} payload
  * @returns {Promise<{url?: string, id?: string, v1?: string}|null>}
  */
-async function findReference(env, imdb, release) {
-  const legacy = rank(await searchByImdb(imdb, "eng", {}), release, 2);
+async function findReference(env, payload) {
+  const episode = { season: payload.s, episode: payload.ep };
+
+  const legacy = rank(await searchByImdb(payload.imdb, "eng", episode), payload.rel, 2);
   if (legacy.length && legacy[0].SubDownloadLink) {
     return { url: String(legacy[0].SubDownloadLink), id: String(legacy[0].IDSubtitleFile ?? "") };
   }
+
+  const fromV3 = rank(
+    await searchV3({ type: payload.type, imdb: payload.imdb, lang: "eng", ...episode }),
+    payload.rel,
+    2,
+  );
+  if (fromV3.length && fromV3[0].SubDownloadLink) {
+    return { url: String(fromV3[0].SubDownloadLink), id: String(fromV3[0].IDSubtitleFile ?? "") };
+  }
+
   if (isConfigured(env)) {
-    const fromV1 = rank(await searchV1(env, { imdb, lang: "eng" }), release, 2);
+    const fromV1 = rank(
+      await searchV1(env, { imdb: payload.imdb, lang: "eng", ...episode }),
+      payload.rel,
+      2,
+    );
     if (fromV1.length && isNumericId(fromV1[0].IDSubtitleFile)) {
       return { v1: String(fromV1[0].IDSubtitleFile) };
     }
@@ -352,7 +382,7 @@ async function findReference(env, imdb, release) {
  * @returns {Promise<string|null>} subtítulo corregido, o null si no mejora
  */
 async function resync(text, payload, env) {
-  const referencePayload = await findReference(env, payload.imdb, payload.rel);
+  const referencePayload = await findReference(env, payload);
   if (!referencePayload) return null;
 
   const reference = await downloadText(referencePayload, env);

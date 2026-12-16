@@ -22,6 +22,23 @@ test("limpia publicidad y renumera", () => {
   assert.match(clean, /^1\n00:00:50,833 --> 00:00:53,585\nPUENTE ANTIGUO,/);
 });
 
+test("limpia la publicidad en inglés de ai.OpenSubtitles.com", () => {
+  const sample = [
+    "1",
+    "00:00:06,000 --> 00:00:12,074",
+    "Do you want subtitles for any video?",
+    "-=[ ai.OpenSubtitles.com ]=-",
+    "",
+    "2",
+    "00:00:50,833 --> 00:00:53,585",
+    "PUENTE ANTIGUO,",
+    "",
+  ].join("\n");
+  const clean = cleanSrt(sample);
+  assert.ok(!clean.includes("OpenSubtitles"));
+  assert.match(clean, /^1\n00:00:50,833/);
+});
+
 test("lee los inicios de cada línea", () => {
   const times = startTimes(cleanSrt(SAMPLE));
   assert.deepEqual(times, [50.833]);

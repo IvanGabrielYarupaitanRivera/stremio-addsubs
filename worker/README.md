@@ -49,11 +49,22 @@ desfasado y se sirvió ya corregido, pasando de 92% a 93% con desfase 0,00 s.
 
 Si no hay inglés del release o el subtítulo ya encaja (≥95%), se sirve tal cual.
 
-## Respaldo: API oficial de OpenSubtitles (v1)
+## Respaldos (sin cuenta por defecto)
 
 La búsqueda principal usa la API antigua (`rest.opensubtitles.org`). Si para un
-idioma no devuelve nada (caída, cambio o simplemente sin resultados), se prueba
-la **API oficial** en `api.opensubtitles.com/api/v1`:
+idioma no devuelve nada, hay dos respaldos en cadena; **ninguno requiere que
+crees una cuenta** para el primero:
+
+### 1. Addon público OpenSubtitles v3 (sin clave, sin cuenta)
+
+`https://opensubtitles-v3.strem.io` es un addon público de Stremio. Sus
+resultados se adaptan al mismo formato interno (ranking, filtro de basura y
+re-sincronización funcionan igual) y sus enlaces apuntan a `subs5.strem.io`,
+que ya está en la lista de hosts permitidos. Se usa siempre que la API antigua
+no devuelva nada. También sirve como referencia inglesa para la
+re-sincronización.
+
+### 2. API oficial de OpenSubtitles.com (opcional, con clave)
 
 1. `GET /subtitles?imdb_id=…&languages=es` (o `moviehash`, `season_number`…).
 2. Los resultados se adaptan al mismo formato interno, así que el ranking, el
@@ -82,9 +93,10 @@ La API v1 necesita una clave gratuita:
 Para desarrollo local, crea `worker/.dev.vars` con
 `OPENSUBTITLES_API_KEY=tu_clave` (está en `.gitignore`).
 
-Sin clave, el respaldo simplemente no se usa: el addon sigue funcionando con
-la API antigua. El plan gratuito de la v1 tiene límites diarios, por eso solo
-se consulta cuando la principal no encuentra nada.
+Sin clave, este segundo respaldo simplemente no se usa: el addon funciona con
+la API antigua y, si esa falla, con el addon público v3. **No hace falta crear
+ninguna cuenta** para usar el addon. El plan gratuito de la v1 tiene límites
+diarios, por eso solo se consulta cuando los otros dos no encuentran nada.
 
 ## Seguridad y privacidad
 
