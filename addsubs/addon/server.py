@@ -7,6 +7,7 @@ import re
 import sys
 import urllib.parse
 import http.server
+from html import escape as html_escape
 
 from .. import config
 
@@ -143,10 +144,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, data, content_type)
 
         files = list_subtitles()
-        rows = "".join("<li><code>%s</code></li>" % name for name in files) or (
+        rows = "".join("<li><code>%s</code></li>" % html_escape(name) for name in files) or (
             "<li><em>(vacía: pon aquí tus .srt)</em></li>"
         )
-        html = """<!doctype html><meta charset="utf-8">
+        page = """<!doctype html><meta charset="utf-8">
 <title>Subtítulos locales para Stremio</title>
 <body style="font-family:Segoe UI,sans-serif;background:#111;color:#eee;padding:28px;line-height:1.5">
 <h2>Subtítulos locales para Stremio</h2>
@@ -155,8 +156,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
 <p style="background:#222;padding:10px;border-radius:8px"><code>%s/manifest.json</code></p>
 <p>Carpeta vigilada: <code>%s</code></p>
 <ul>%s</ul>
-</body>""" % (base, base, config.SUBS_DIR, rows)
-        return self._send(200, html, "text/html; charset=utf-8")
+</body>""" % (
+            html_escape(base),
+            html_escape(base),
+            html_escape(str(config.SUBS_DIR)),
+            rows,
+        )
+        return self._send(200, page, "text/html; charset=utf-8")
 
 
 def main() -> int:

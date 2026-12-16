@@ -232,7 +232,7 @@ addsubs/
   subtitles.py       # parser/escritor SRT
   sync.py            # desfase y corrección de FPS
   addon/server.py    # addon local para Stremio
-tests/               # 14 pruebas de Python, sin red
+tests/               # 36 pruebas de Python, sin red
 docs/                # documentación y capturas del tutorial (docs/img)
 worker/              # addon remoto (Cloudflare Workers): guía web, configuración,
                      # DESIGN.md, imágenes y 26 pruebas

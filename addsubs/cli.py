@@ -52,6 +52,9 @@ def run(args: argparse.Namespace) -> int:
     if not movie:
         _say("No pude identificar la película. Prueba con:  addsubs --imdb tt1234567")
         return 1
+    if not re.fullmatch(r"tt\d{6,9}", movie.imdb or ""):
+        _say("El id de IMDb debe tener el formato tt1234567 (recibido: %s)." % movie.imdb)
+        return 1
     _say("Película: %s (%s)  %s" % (movie.title, movie.year, movie.imdb))
 
     reference = _reference_cues(torrent, subtitle_file, movie.imdb, args.verbose)
@@ -161,15 +164,31 @@ def _choose_candidate(imdb: str, release: str, reference_starts, args) -> Option
     return best
 
 
+_RESERVED_NAMES = (
+    {"CON", "PRN", "AUX", "NUL"}
+    | {"COM%d" % index for index in range(1, 10)}
+    | {"LPT%d" % index for index in range(1, 10)}
+)
+MAX_BASE_LENGTH = 120
+
+
 def safe_filename(name: str) -> str:
     """Nombre de archivo válido en Windows (sin ``:``, ``/``, ``\\``, ``?``…).
 
     Un título como ``Captain America: The First Avenger`` llevaría dos puntos:
     en Windows eso crea un flujo alternativo (ADS) en vez de un archivo normal.
+    También evita nombres reservados (CON, NUL, COM1…) y recorta a 120
+    caracteres para no pasar el límite de ruta.
     """
     cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", name or "")
     cleaned = re.sub(r"\s+", " ", cleaned).strip().rstrip(".")
-    return cleaned or "subtitulo"
+    if not cleaned:
+        return "subtitulo"
+    if cleaned.split(".", 1)[0].strip().upper() in _RESERVED_NAMES:
+        cleaned = "_" + cleaned
+    if len(cleaned) > MAX_BASE_LENGTH:
+        cleaned = cleaned[:MAX_BASE_LENGTH].rstrip(" .")
+    return cleaned
 
 
 def _save(movie, reference: List[Cue], cues: List[Cue], result: SyncResult, lang: str) -> None:

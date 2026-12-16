@@ -1,7 +1,9 @@
 """Pruebas del addon local (detección de idioma y filtrado por película)."""
 
 import tempfile
+import threading
 import unittest
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -44,6 +46,27 @@ class FilterTests(unittest.TestCase):
 
     def test_unknown_movie_only_gets_generic_files(self):
         self.assertEqual(server.subtitles_for("movie/tt9999999"), ["suelto.srt"])
+
+
+class LandingPageTests(unittest.TestCase):
+    def test_escapa_nombres_de_archivo_en_el_html(self):
+        # En Windows no se pueden crear archivos con < >; sí con & y '.
+        name = "Tom & Jerry's [tt0371746].es.srt"
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, name).write_text("1", encoding="utf-8")
+            with mock.patch.object(config, "SUBS_DIR", Path(folder)):
+                httpd = server.http.server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+                thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    port = httpd.server_address[1]
+                    with urllib.request.urlopen("http://127.0.0.1:%d/" % port, timeout=5) as response:
+                        body = response.read().decode("utf-8")
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+        self.assertNotIn("Tom & Jerry's", body)
+        self.assertIn("Tom &amp; Jerry&#x27;s", body)
 
 
 if __name__ == "__main__":
