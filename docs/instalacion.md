@@ -3,6 +3,9 @@
 Dos formas de usarlo. La primera no instala nada y funciona en cualquier
 dispositivo; la segunda es el modo completo para Windows.
 
+> **Versión con capturas en la web:**
+> <https://stremio-addsubs.kokoreto.workers.dev/guia>
+
 ---
 
 ## Opción A — Addon remoto (recomendado)
@@ -10,13 +13,15 @@ dispositivo; la segunda es el modo completo para Windows.
 Funciona en **escritorio, Android, TV y navegador**. No necesitas Python, ni
 tener el PC encendido, ni instalar nada en el teléfono.
 
-### 1. Elige tus idiomas
+### 1. Elige tus idiomas (opcional)
 
 Abre la página de configuración:
 
 ```
 https://stremio-addsubs.kokoreto.workers.dev/configure
 ```
+
+![Página de configuración de AddSubs](img/09-config-pagina.jpg)
 
 Marca los idiomas que quieras (de 1 a 5; vienen español e inglés) y pulsa
 **Copiar URL**. La URL a instalar será algo como:
@@ -34,50 +39,66 @@ https://stremio-addsubs.kokoreto.workers.dev/manifest.json
 Por defecto trae **español e inglés**. Los códigos son los de OpenSubtitles:
 `spa` español, `eng` inglés, `por` portugués, `ita` italiano…
 
-### 2. Añádelo a Stremio
+### 2. Añádelo a Stremio (escritorio)
 
-#### Escritorio (Windows, macOS, Linux)
+1. Abre **Stremio** y ve a **Complementos** (el icono de piezas de la barra
+   izquierda).
+2. Toca el botón verde **«+ Agregar complemento»** (arriba a la derecha).
+3. Pega la URL y pulsa **Agregar**.
 
-1. Abre **Stremio**.
-2. Ve a **Addons** (el icono de piezas de rompecabezas).
-3. Busca la opción de instalar por URL: un botón **“Add addon”**, **“Instalar
-   addon”** o un campo de texto donde pegar la dirección.
-4. Pega la URL y pulsa **Instalar**. Confirma el aviso.
+![Complementos de Stremio con el botón verde Agregar complemento](img/01-complementos.jpg)
 
-> **Atajo:** abre este enlace en el navegador del PC y Stremio te preguntará si
-> quieres instalar el addon:
+![Ventana Agregar complemento con el campo para pegar la URL](img/02-agregar.jpg)
+
+![URL pegada en la ventana Agregar complemento](img/03-pegar-url.jpg)
+
+Stremio muestra la ficha de **AddSubs**. Ya está instalado.
+
+![Ficha de AddSubs con los botones Configurar, Desinstalar y Actualizar](img/04-instalado.jpg)
+
+> **Atajo:** también puedes abrir este enlace en el navegador del PC y Stremio
+> te preguntará si quieres instalar el addon:
 >
 > ```
 > stremio://https%3A%2F%2Fstremio-addsubs.kokoreto.workers.dev%2Fmanifest.json
 > ```
 
-#### Android
+### 2 bis. Añádelo a Stremio (Android)
 
-1. Abre **Stremio**.
-2. Toca **Addons** en la barra inferior.
-3. Toca **“+”** o **“Add addon”** (arriba a la derecha).
-4. Pega la URL y pulsa **Instalar**. Confirma.
+1. Abre **Stremio** y toca **Complementos** en la barra inferior.
+2. Toca **«+»** o **«Agregar complemento»**.
+3. Pega la URL de arriba y pulsa **Agregar**.
 
-> **Si no encuentras el botón:** copia el enlace `stremio://…` de arriba en el
-> navegador del teléfono y ábrelo; te llevará a Stremio con el aviso de
-> instalación.
+Es el mismo addon y la misma URL: no hace falta que el ordenador esté
+encendido.
 
-### 3. Comprueba que quedó instalado
+### 3. Cambiar los idiomas cuando quieras
 
-En la lista de addons instalados debe aparecer **AddSubs**. Si está ahí y
-activado, ya funciona. Para cambiar los idiomas más tarde, pulsa **Configurar**
-en la ficha del addon: abre la misma página con tus idiomas actuales marcados.
+En la ficha de AddSubs toca **Configurar**. Stremio avisa de que sales a un
+sitio externo (es su aviso normal para cualquier addon): toca el botón morado
+**«Go to stremio-addsubs…»** (o marca *Trust this site forever* y no vuelve a
+preguntar).
+
+![Aviso de enlace externo de Stremio](img/05-aviso.jpg)
+
+Se abre la página de configuración con tus idiomas actuales marcados:
+
+![Página de configuración abierta desde Stremio](img/06-configurar.jpg)
 
 ### 4. Úsalo en una película
 
 1. Abre una película y dale play.
-2. Toca la pantalla para mostrar los controles y pulsa el icono de
-   **subtítulos** (un rectángulo con rayitas; no dice “CC”).
+2. Toca la pantalla y pulsa el icono de **subtítulos** (un rectángulo con
+   rayitas; no dice «CC»).
 3. En **Idiomas** elige **Español** (o Inglés).
-4. En **Variantes** verás varias entradas de **AddSubs** además de las de otros
-   addons. Prueba la primera.
+4. En **Variantes** verás las pistas de **AddSubs** (hasta 3 por idioma)
+   además de las de otros addons. Prueba la primera.
 5. Si va corrida de forma pareja, ajusta con **Atraso** (cada toque mueve
    0,25 s). Si se desfasa cada vez más, prueba otra variante.
+
+![Menú de subtítulos con las variantes de AddSubs](img/07-menu.jpg)
+
+![Subtítulo de AddSubs apareciendo sincronizado en pantalla](img/08-subtitulo.jpg)
 
 > **Importante:** Stremio pide la lista de subtítulos al empezar la
 > reproducción. Si acabas de instalar el addon o de actualizar la lista, detén

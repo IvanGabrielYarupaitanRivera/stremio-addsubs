@@ -85,6 +85,21 @@ El manifest declara `behaviorHints.configurable: true`, así que Stremio muestra
 el botón **Configurar** también en addons ya instalados (apunta a
 `/c/<idiomas>/configure` con los idiomas actuales preseleccionados).
 
+## Guía ilustrada
+
+`/guia` es el tutorial paso a paso en la propia web, con las capturas reales
+de Stremio (instalar por URL, el aviso de enlace externo al pulsar
+**Configurar**, el menú de subtítulos y un subtítulo en pantalla). Las imágenes
+están en [`public/img/`](public/img) y se sirven como assets estáticos del
+Worker (`/img/<archivo>`), configurados en `wrangler.jsonc`:
+
+```jsonc
+"assets": { "directory": "./public", "binding": "ASSETS" }
+```
+
+El mismo material está en el repo en [`docs/instalacion.md`](../docs/instalacion.md)
+y `docs/img/`. La página de inicio (`/`) y la de configuración enlazan a la guía.
+
 ## Respaldos (sin cuenta por defecto)
 
 La búsqueda principal usa la API antigua (`rest.opensubtitles.org`). Si para un
@@ -157,18 +172,22 @@ npm test          # node --test, sin dependencias
 ```
 
 Cubren el filtro de hosts permitidos, el detector de subtítulos basura, el
-parser/limpiador/desplazador de SRT, la codificación del token y el orden del
-ranking. El CI (`.github/workflows/worker.yml`) las ejecuta en cada push.
+parser/limpiador/desplazador de SRT, la codificación del token, el orden del
+ranking, la página de configuración y la guía. El CI
+(`.github/workflows/worker.yml`) las ejecuta en cada push.
 
 ## Endpoints
 
 | Ruta | Devuelve |
 |---|---|
+| `GET /` | página de inicio (3 pasos, enlaces a configurar y a la guía) |
+| `GET /guia` | guía ilustrada de instalación |
+| `GET /configure` | página de configuración (y `/c/<idiomas>/configure`) |
+| `GET /img/<archivo>` | capturas estáticas de `public/img/` |
 | `GET /manifest.json` | manifest del addon (español + inglés) |
 | `GET /c/<idiomas>/manifest.json` | manifest con los idiomas indicados |
 | `GET /subtitles/<tipo>/<id>.json` | lista de subtítulos (protocolo de Stremio) |
 | `GET /sub/<token>.srt` | subtítulo normalizado a UTF-8 |
-| `GET /` | página con la URL de instalación |
 
 ## Desarrollo
 

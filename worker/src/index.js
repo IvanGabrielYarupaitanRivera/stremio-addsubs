@@ -20,6 +20,8 @@ import {
 import { downloadLinkV1, isConfigured, searchV1 } from "./opensubtitles-v1.js";
 import { searchV3 } from "./osv3.js";
 import { configurePage } from "./configure.js";
+import { guidePage } from "./guide.js";
+import { BOLETO_CSS } from "./styles.js";
 import { isAllowedUrl, isJunkSubtitle, isNumericId } from "./guards.js";
 import { cleanSrt, decodeSubtitle, maybeGunzip, shiftSrt, startTimes } from "./subtitles.js";
 
@@ -59,6 +61,9 @@ export default {
       }
       if (rest === "/configure" || rest === "/configure/") {
         return html(configurePage({ origin: url.origin, langs, version: VERSION }));
+      }
+      if (rest === "/guia" || rest === "/guia/") {
+        return html(guidePage({ version: VERSION }));
       }
       if (rest.startsWith("/subtitles/")) {
         return await subtitles(request, url, rest, prefix, langs, ctx, env);
@@ -101,7 +106,7 @@ function manifest(langs) {
 }
 
 /**
- * Página simple con la URL de instalación.
+ * Página de inicio: tres pasos claros y los accesos a configurar e instalar.
  *
  * @param {string} origin
  * @param {string} prefix
@@ -110,21 +115,78 @@ function manifest(langs) {
  */
 function landing(origin, prefix, langs) {
   const manifestUrl = `${origin}${prefix}/manifest.json`;
-  const html = `<!doctype html><meta charset="utf-8">
-<title>AddSubs para Stremio</title>
-<body style="font-family:Segoe UI,sans-serif;background:#0e0e14;color:#eee;padding:32px;line-height:1.6">
-<h1 style="margin:0 0 8px">AddSubs</h1>
-<p>Subtítulos para Stremio emparejados con tu archivo exacto.</p>
-<p><strong>Idiomas:</strong> ${langs.join(", ")}</p>
-<p>Pega esta URL en Stremio → Addons → instalar por URL:</p>
-<p style="background:#1b1b26;padding:12px;border-radius:8px;word-break:break-all">
-<code>${manifestUrl}</code></p>
-<p>Elige tus idiomas en la <a href="${origin}/configure" style="color:#a99bff">página de configuración</a>.</p>
-<p>Para otros idiomas: <code>${origin}/c/spa,eng,por/manifest.json</code></p>
-<p style="opacity:.7">Versión ${VERSION}</p>
-</body>`;
+  const deepLink = `stremio://${origin.replace(/^https?:\/\//, "")}${prefix}/manifest.json`;
+  const html = `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#FDF3DC">
+<title>AddSubs · Subtítulos para Stremio</title>
+<style>${BOLETO_CSS}</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="ribbon">AddSubs · Stremio</p>
+    <h1>Subtítulos<br><em>al grano.</em></h1>
+    <p class="lede">Marca tus idiomas, pega una URL y listo. <strong>Sin cuentas. Sin instalar nada.</strong></p>
+  </header>
+
+  <section class="card" aria-labelledby="p1">
+    <div class="card-head">
+      <h2 id="p1">Paso 1 · Elige tus idiomas</h2>
+      <span class="badge">${langs.length} idioma${langs.length === 1 ? "" : "s"}</span>
+    </div>
+    <div class="card-body">
+      <p class="help">Hasta 5 idiomas por addon (vienen español e inglés). La página te da la URL lista.</p>
+      <div class="actions">
+        <a class="btn primary" href="${origin}/configure">Elegir mis idiomas</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="p2">
+    <div class="card-head">
+      <h2 id="p2">Paso 2 · Instálalo en Stremio</h2>
+      <span class="badge">URL</span>
+    </div>
+    <div class="card-body">
+      <p class="help">Toca el botón azul. Si no se abre Stremio, copia esta dirección y pégala en Stremio → Complementos → «Agregar complemento».</p>
+      <p class="url">${manifestUrl}</p>
+      <div class="actions">
+        <a class="btn primary" href="${deepLink}">Instalar en Stremio</a>
+        <a class="btn" href="${origin}/guia">Guía con capturas</a>
+      </div>
+      <p class="help small">La guía muestra cada paso con imágenes, incluido el celular.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="p3">
+    <div class="card-head">
+      <h2 id="p3">Paso 3 · Mira tu película</h2>
+      <span class="badge">Listo</span>
+    </div>
+    <div class="card-body">
+      <p class="help">Abre cualquier película, toca la pantalla → icono de subtítulos → elige tu idioma → <strong>AddSubs</strong>.</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>AddSubs v${VERSION}</span>
+    <a href="https://github.com/IvanGabrielYarupaitanRivera/stremio-addsubs">Código en GitHub</a>
+    <span>Hecho para Stremio</span>
+  </footer>
+</main>
+</body>
+</html>`;
   return new Response(html, {
-    headers: { ...CORS, "Content-Type": "text/html; charset=utf-8" },
+    headers: {
+      ...CORS,
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+    },
   });
 }
 

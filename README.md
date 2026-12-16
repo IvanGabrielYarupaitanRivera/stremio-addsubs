@@ -24,28 +24,30 @@ Torrent en Stremio ──► nombre del release ──► IMDb ──► OpenSub
 La forma más simple es el **addon remoto**: no instala nada y funciona en
 escritorio, Android, TV y navegador.
 
-Abre la **página de configuración**:
+1. Abre la **página de configuración**:
+   <https://stremio-addsubs.kokoreto.workers.dev/configure>
+   Marca tus idiomas (de 1 a 5) y pulsa **Instalar en Stremio** o **Copiar URL**.
+2. Si copiaste la URL, pégala en Stremio:
 
-```
-https://stremio-addsubs.kokoreto.workers.dev/configure
-```
+   | Plataforma | Ruta en Stremio |
+   |---|---|
+   | **Escritorio** | **Complementos** → **«+ Agregar complemento»** → pega la URL → **Agregar** |
+   | **Android** | **Complementos** (abajo) → **«+»** → pega la URL → **Agregar** |
 
-Elige tus idiomas, pulsa **Instalar en Stremio** y listo (o copia la URL y
-pégala en Addons). La URL por defecto, sin pasar por la página, es:
+   La URL por defecto (español + inglés) es
+   `https://stremio-addsubs.kokoreto.workers.dev/manifest.json`.
+3. Abre una película → icono de subtítulos → tu idioma → variante **AddSubs**.
 
-```
-https://stremio-addsubs.kokoreto.workers.dev/manifest.json
-```
+![Página de configuración de AddSubs](docs/img/09-config-pagina.jpg)
 
-| Plataforma | Dónde se pega |
-|---|---|
-| **Escritorio** | Addons → “Add addon” / “Instalar addon” → pega la URL → Instalar |
-| **Android** | Addons (abajo) → **“+”** / “Add addon” → pega la URL → Instalar |
+**Guía ilustrada, paso a paso con capturas reales:**
+<https://stremio-addsubs.kokoreto.workers.dev/guia> · en el repo:
+[`docs/instalacion.md`](docs/instalacion.md) (escritorio y Android, atajo
+`stremio://` y problemas frecuentes).
 
-Tutorial paso a paso, con atajo `stremio://` y solución de problemas, en
-[`docs/instalacion.md`](docs/instalacion.md). Si ya tienes el addon instalado,
-Stremio muestra un botón **Configurar** que abre esta misma página con tus
-idiomas actuales.
+Si ya tienes el addon instalado, Stremio muestra un botón **Configurar** que
+abre la misma página con tus idiomas actuales; al pulsarlo Stremio avisa de que
+sales a un sitio externo (es su aviso normal para cualquier addon).
 
 ¿Quieres el modo completo (corrige también FPS)? Sigue con la instalación local.
 
@@ -157,6 +159,15 @@ El detalle está en [`docs/como-funciona.md`](docs/como-funciona.md). En corto:
 
 Cada candidato se puntúa; gana el de mayor porcentaje de líneas sincronizadas.
 
+## Capturas
+
+| Variantes de AddSubs en el menú | Subtítulo sincronizado en pantalla |
+|---|---|
+| ![Menú de subtítulos con las variantes de AddSubs](docs/img/07-menu.jpg) | ![Subtítulo de AddSubs apareciendo en la película](docs/img/08-subtitulo.jpg) |
+
+Todas las capturas del tutorial están en [`docs/img/`](docs/img) y se pueden
+ver también en la guía web: <https://stremio-addsubs.kokoreto.workers.dev/guia>.
+
 ## Limitaciones
 
 - Solo **películas**. Las series necesitan temporada/episodio (en el roadmap).
@@ -195,8 +206,9 @@ addsubs/
   sync.py            # desfase y corrección de FPS
   addon/server.py    # addon local para Stremio
 tests/               # 14 pruebas de Python, sin red
-worker/              # addon remoto (Cloudflare Workers), su DESIGN.md y 23 pruebas
-docs/                # documentación técnica
+docs/                # documentación y capturas del tutorial (docs/img)
+worker/              # addon remoto (Cloudflare Workers): guía web, configuración,
+                     # DESIGN.md, imágenes y 26 pruebas
 ```
 
 ## Licencia
