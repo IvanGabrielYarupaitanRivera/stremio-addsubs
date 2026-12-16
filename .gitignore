@@ -13,3 +13,7 @@ Subtitulos/
 # Logs y archivos temporales
 *.log
 error.log
+
+# Estado y registro del modo automatico
+watcher.json
+

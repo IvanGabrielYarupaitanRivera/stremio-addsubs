@@ -59,17 +59,19 @@ def active_torrent() -> Torrent:
     """Devuelve el torrent que se está usando.
 
     Se elige el que contactó a sus trackers más recientemente, que en la
-    práctica es el que está reproduciéndose.
+    práctica es el que está reproduciéndose. No se exige ``downloaded > 0``:
+    una película pausada puede seguir siendo el torrent activo aunque el
+    contador de descarga figure en cero.
 
     Raises:
-        StremioError: si no hay ningún torrent con datos.
+        StremioError: si no hay ningún torrent con archivos.
     """
     data: Dict[str, Dict[str, Any]] = get_json(config.STREMIO_URL + "/stats.json")
     best_key = None
     best_torrent = None
 
     for info_hash, item in data.items():
-        if not item.get("downloaded"):
+        if not item.get("files"):
             continue
         sources = item.get("sources") or []
         last_seen = max([source.get("lastStarted", "") for source in sources] or [""])

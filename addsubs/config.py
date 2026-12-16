@@ -25,3 +25,14 @@ LANGS = ("spa", "eng")
 
 #: Nombres legibles para los mensajes.
 LANG_NAMES = {"spa": "español", "eng": "inglés", "por": "portugués", "ita": "italiano"}
+
+#: Modo automático: el servidor local vigila la reproducción y genera solo.
+#: Desactivarlo con la variable de entorno ADDSUBS_AUTO=0.
+AUTO_ENABLED = os.environ.get("ADDSUBS_AUTO", "1").strip().lower() not in ("0", "no", "off", "false")
+
+#: Cada cuántos segundos mira qué torrent está activo.
+POLL_INTERVAL = float(os.environ.get("ADDSUBS_POLL", "4"))
+
+#: Segundos que un torrent nuevo debe seguir activo antes de generar (evita
+#: disparar por un clic accidental).
+SETTLE_SECONDS = float(os.environ.get("ADDSUBS_SETTLE", "5"))

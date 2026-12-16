@@ -172,6 +172,14 @@ def main() -> int:
     print("  URL del addon: http://%s:%d/manifest.json" % (config.HOST, config.PORT))
     print("  Carpeta:       %s" % config.SUBS_DIR)
     print("  Deja esta ventana abierta mientras ves películas. Ctrl+C para salir.")
+    if config.AUTO_ENABLED:
+        try:
+            from .. import watcher
+
+            watcher.start_background()
+            print("  Modo automático: activado (avisa cuando los subtítulos están listos).")
+        except Exception as exc:  # noqa: BLE001 - el addon debe servir aunque falle esto
+            print("  Modo automático no disponible: %s" % exc)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

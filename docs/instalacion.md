@@ -150,6 +150,25 @@ Aparecerá como **“Subtitulos locales”**.
 Los archivos quedan en la carpeta `Subtitulos` con el id de IMDb en el nombre,
 así que solo aparecen en la película que corresponde.
 
+### Modo automático
+
+Si tienes el servidor local en marcha (es lo normal: arranca solo con
+Windows), **no hace falta el paso de `AddSubs.cmd`**. El servidor lleva un
+vigilante que detecta la reproducción nueva y genera los subtítulos solo:
+
+1. Abre la película en Stremio y dale play.
+2. A los pocos segundos verás un aviso en la esquina inferior derecha:
+   **“Subtítulos listos · Nombre de la película”**.
+3. **Pausa y dale play una vez** y elige el idioma → **“Subtitulos locales”**
+   (Stremio pide la lista de subtítulos al empezar la reproducción).
+
+- Si esa película ya tenía subtítulos guardados, no se regenera nada.
+- Si una generación falla (sin red, API caída), se reintenta hasta 3 veces,
+  una cada 2 minutos.
+- Estado en `watcher.json`; registro de lo que hace en `watcher.log`.
+- Para desactivarlo: crea la variable de entorno `ADDSUBS_AUTO=0` (o detén el
+  servidor). El modo manual con `AddSubs.cmd` sigue funcionando igual.
+
 ### Inicio automático (Windows)
 
 El servidor arranca solo al iniciar sesión con la tarea programada

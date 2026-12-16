@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import re
 import sys
 from typing import List, Optional, Sequence, Tuple
 
@@ -47,7 +48,7 @@ def run(args: argparse.Namespace) -> int:
     release = os.path.splitext(video_file.name)[0]
     _say("Archivo: %s" % video_file.name)
 
-    movie = _identify(release, args.imdb)
+    movie = _identify(release, args.imdb, torrent.name)
     if not movie:
         _say("No pude identificar la película. Prueba con:  addsubs --imdb tt1234567")
         return 1
@@ -84,12 +85,16 @@ def run(args: argparse.Namespace) -> int:
 # --------------------------------------------------------------------------
 
 
-def _identify(release: str, imdb: Optional[str]) -> metadata.Lookup:
+def _identify(release: str, imdb: Optional[str], fallback_name: Optional[str] = None) -> metadata.Lookup:
     if imdb:
         _say("Película: %s (indicada a mano)" % imdb)
         return metadata.Lookup(imdb, None, None)
     _say("Identificando la película...")
-    return metadata.lookup(release)
+    movie = metadata.lookup(release)
+    if not movie and fallback_name and fallback_name != release:
+        # el nombre del torrent a veces trae el año que falta en el archivo
+        movie = metadata.lookup(fallback_name)
+    return movie
 
 
 def _reference_cues(torrent, subtitle_file, imdb: str, verbose: bool) -> List[Cue]:
@@ -156,8 +161,23 @@ def _choose_candidate(imdb: str, release: str, reference_starts, args) -> Option
     return best
 
 
+def safe_filename(name: str) -> str:
+    """Nombre de archivo válido en Windows (sin ``:``, ``/``, ``\\``, ``?``…).
+
+    Un título como ``Captain America: The First Avenger`` llevaría dos puntos:
+    en Windows eso crea un flujo alternativo (ADS) en vez de un archivo normal.
+    """
+    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", name or "")
+    cleaned = re.sub(r"\s+", " ", cleaned).strip().rstrip(".")
+    return cleaned or "subtitulo"
+
+
 def _save(movie, reference: List[Cue], cues: List[Cue], result: SyncResult, lang: str) -> None:
-    base = "%s (%s) [%s]" % (movie.title, movie.year, movie.imdb) if movie.title else movie.imdb
+    base = (
+        safe_filename("%s (%s) [%s]" % (movie.title, movie.year, movie.imdb))
+        if movie.title
+        else movie.imdb
+    )
     os.makedirs(config.SUBS_DIR, exist_ok=True)
     reference_path = os.path.join(config.SUBS_DIR, base + ".en.srt")
     target_path = os.path.join(

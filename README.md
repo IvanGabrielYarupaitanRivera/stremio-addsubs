@@ -109,6 +109,33 @@ inicio manual o desactivar el autostart, ver
 
 ## Uso
 
+### Modo automático (por defecto)
+
+Con el servidor local en marcha (arranca solo al iniciar sesión), **no hace
+falta ejecutar nada**: un vigilante escucha al servidor de Stremio y, cuando
+detecta una reproducción nueva, genera los subtítulos por su cuenta.
+
+1. Abre la película en Stremio y dale play.
+2. A los pocos segundos sale un aviso en la esquina: **“Subtítulos listos ·
+   Título”**.
+3. Pausa y dale play una vez (Stremio pide la lista de subtítulos al empezar)
+   → menú de subtítulos → idioma → **“Subtitulos locales”**.
+
+Detalles:
+
+- Si ya había subtítulos de esa película en `Subtitulos`, no se regenera nada
+  y no avisa.
+- Detecta también cuando cambias de película; espera 5 s para confirmar que la
+  reproducción es de verdad.
+- Si una generación falla (sin red, API caída), reintenta hasta 3 veces, una
+  cada 2 minutos.
+- Estado en `watcher.json`, registro en `watcher.log`.
+- Para desactivarlo: variable de entorno `ADDSUBS_AUTO=0` (o detén el
+  servidor). Ritmo: `ADDSUBS_POLL` (segundos entre sondeos, 4) y
+  `ADDSUBS_SETTLE` (espera de confirmación, 5).
+
+### A mano (respaldo)
+
 1. Abre la película en Stremio y dale play (o déjala cargando).
 2. Doble clic en **AddSubs**.
 3. Cuando termine, reabre el menú de subtítulos → idioma → **“Subtitulos locales”**.
@@ -180,12 +207,12 @@ ver también en la guía web: <https://stremio-addsubs.kokoreto.workers.dev/guia
 
 ## Roadmap
 
-- [ ] Modo automático: detectar el inicio de reproducción y generar los
+- [x] Modo automático: detectar el inicio de reproducción y generar los
       subtítulos sin ejecutar nada.
-- [ ] Series (`S01E02`).
-- [ ] Búsqueda por hash del archivo cuando el torrent no trae subtítulo.
+- [ ] Series (`S01E02`) en el addon local (el remoto ya las soporta).
 - [ ] Preferencia latino/castellano y configuración persistente.
 - [ ] Limpieza de subtítulos antiguos e historial.
+- [ ] Instalador con icono para Windows.
 
 ## Desarrollo
 
