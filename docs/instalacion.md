@@ -120,6 +120,28 @@ Aparecerá como **“Subtitulos locales”**.
 Los archivos quedan en la carpeta `Subtitulos` con el id de IMDb en el nombre,
 así que solo aparecen en la película que corresponde.
 
+### Inicio automático (Windows)
+
+El servidor arranca solo al iniciar sesión con la tarea programada
+**“Subtitulos locales Stremio”**. Desde la versión actual lo hace **sin mostrar
+ninguna ventana**: la tarea ejecuta `servidor_oculto.vbs`, que lanza el servidor
+en segundo plano.
+
+- **Comprobar que está corriendo:** abre `http://127.0.0.1:8991/` en el
+  navegador; debe listar tus subtítulos.
+- **Apagarlo:** `Detener.cmd`.
+- **Encenderlo a mano (con ventana visible):** `Iniciar subtitulos.cmd` o el
+  acceso directo **“Subtitulos Stremio”**.
+- **Desactivar el inicio automático:** Programador de tareas → tarea
+  **“Subtitulos locales Stremio”** → *Deshabilitar* (o borrarla). También con:
+
+  ```bash
+  schtasks /change /tn "Subtitulos locales Stremio" /disable
+  ```
+
+- **Ver el registro:** el arranque oculto no escribe logs; si necesitas verlos,
+  ejecuta `Iniciar subtitulos.cmd` a mano (abre una ventana con los mensajes).
+
 ---
 
 ## Problemas frecuentes

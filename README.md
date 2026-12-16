@@ -88,6 +88,11 @@ En Windows ya vienen los lanzadores listos:
 Instala el addon **una sola vez**: Stremio → Addons → instalar por URL →
 `http://127.0.0.1:8991/manifest.json`.
 
+En Windows el servidor arranca solo al iniciar sesión (tarea **“Subtitulos
+locales Stremio”**) y lo hace **sin abrir ninguna ventana**. Para apagarlo,
+inicio manual o desactivar el autostart, ver
+[`docs/instalacion.md`](docs/instalacion.md).
+
 ## Uso
 
 1. Abre la película en Stremio y dale play (o déjala cargando).
