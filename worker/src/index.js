@@ -26,17 +26,14 @@ import { parseConfigSegment } from "./paths.js";
 import { BOLETO_CSS } from "./styles.js";
 import { isAllowedUrl, isJunkSubtitle, isNumericId, isWrongEpisode } from "./guards.js";
 import { directSubtitleUrl, subs5Url } from "./fallback.js";
+import { fetchWithTimeout, isDown, isOutageStatus, markDown, markUp } from "./resilience.js";
 import { cleanSrt, decodeSubtitle, maybeGunzip, shiftSrt, startTimes } from "./subtitles.js";
 
-const VERSION = "1.1.2";
+const VERSION = "1.1.3";
 const CACHE_SECONDS = 3600;
 
-/**
- * Si la API oficial rechaza la descarga (p. ej. 503 a IPs de Cloudflare), no
- * se insiste en cada petición: se vuelve a probar tras este enfriamiento.
- */
-const V1_RETRY_MS = 10 * 60 * 1000;
-let v1DownloadBlockedUntil = 0;
+/** Clave del cortacircuitos para la descarga de la API oficial. */
+const V1_DOWNLOAD_CIRCUIT = "v1-download";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -84,7 +81,7 @@ export default {
         return await subtitles(request, url, rest, prefix, config, ctx, env);
       }
       if (rest.startsWith("/sub/")) {
-        return await proxySubtitle(rest.slice("/sub/".length).replace(/\.srt$/, ""), env);
+        return await proxySubtitle(rest.slice("/sub/".length).replace(/\.srt$/, ""), url, ctx, env);
       }
       return text("No encontrado", 404);
     } catch {
@@ -346,10 +343,17 @@ function parseRequest(rest) {
  * Si el subtítulo no es inglés y sabemos qué release se está viendo, intenta
  * re-sincronizarlo contra el inglés de ese mismo release.
  *
+ * El resultado limpio (y ya re-sincronizado) se guarda en la caché del Worker
+ * 24 h: una segunda reproducción va al instante y sigue disponible aunque la
+ * fuente falle entretanto. Las redirecciones del salvavidas no se cachean.
+ *
  * @param {string} token
+ * @param {URL} url
+ * @param {{waitUntil: (p: Promise<unknown>) => void}} ctx
+ * @param {{OPENSUBTITLES_API_KEY?: string}} env
  * @returns {Promise<Response>}
  */
-async function proxySubtitle(token, env) {
+async function proxySubtitle(token, url, ctx, env) {
   let payload;
   try {
     payload = decodeToken(token);
@@ -364,6 +368,16 @@ async function proxySubtitle(token, env) {
       (!hasUrl && isNumericId(payload.id)) ||
       isNumericId(payload.v1));
   if (!valid) return text("Token inválido", 400);
+
+  /** @type {Request|null} */
+  let cacheKey = null;
+  try {
+    cacheKey = new Request(url.toString(), { method: "GET" });
+    const cached = await caches.default.match(cacheKey);
+    if (cached) return cached;
+  } catch {
+    cacheKey = null; // sin Cache API: se sigue normal
+  }
 
   const original = await downloadText(payload, env);
   if (!original) {
@@ -387,13 +401,21 @@ async function proxySubtitle(token, env) {
     }
   }
 
-  return new Response(body, {
+  const response = new Response(body, {
     headers: {
       ...CORS,
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "public, max-age=86400",
     },
   });
+  if (cacheKey && ctx && typeof ctx.waitUntil === "function") {
+    try {
+      ctx.waitUntil(caches.default.put(cacheKey, response.clone()).catch(() => {}));
+    } catch {
+      // si la caché falla, la respuesta sale igual
+    }
+  }
+  return response;
 }
 
 /**
@@ -416,15 +438,29 @@ async function downloadText(payload, env) {
   if (isNumericId(payload.id)) sources.push(subs5Url(String(payload.id)));
 
   for (const source of sources) {
+    let circuitKey = "src:?";
     try {
-      const response = await fetch(source, {
+      circuitKey = "src:" + new URL(source).hostname;
+    } catch {
+      // URL rara: se intenta igual
+    }
+    if (isDown(circuitKey)) continue;
+    try {
+      const response = await fetchWithTimeout(source, {
         headers: { "User-Agent": "stremio-addsubs/1.0" },
       });
-      if (!response.ok) continue;
+      if (!response.ok) {
+        if (isOutageStatus(response.status)) markDown(circuitKey);
+        continue;
+      }
       const bytes = await maybeGunzip(await response.arrayBuffer());
       const body = cleanSrt(decodeSubtitle(bytes));
-      if (body.includes("-->")) return body;
+      if (body.includes("-->")) {
+        markUp(circuitKey);
+        return body;
+      }
     } catch {
+      markDown(circuitKey);
       continue;
     }
   }
@@ -447,7 +483,7 @@ async function downloadText(payload, env) {
  * @returns {Promise<string|null>}
  */
 async function downloadViaV1Search(env, payload) {
-  if (Date.now() < v1DownloadBlockedUntil) return null;
+  if (isDown(V1_DOWNLOAD_CIRCUIT)) return null;
   try {
     const items = await searchV1(env, {
       imdb: payload.imdb,
@@ -464,16 +500,23 @@ async function downloadViaV1Search(env, payload) {
       if (!link) continue;
       gotLink = true;
       try {
-        const response = await fetch(link, { headers: { "User-Agent": "stremio-addsubs/1.0" } });
+        const response = await fetchWithTimeout(
+          link,
+          { headers: { "User-Agent": "stremio-addsubs/1.0" } },
+          15000,
+        );
         if (!response.ok) continue;
         const bytes = await maybeGunzip(await response.arrayBuffer());
         const body = cleanSrt(decodeSubtitle(bytes));
-        if (body.includes("-->")) return body;
+        if (body.includes("-->")) {
+          markUp(V1_DOWNLOAD_CIRCUIT);
+          return body;
+        }
       } catch {
         continue;
       }
     }
-    if (!gotLink) v1DownloadBlockedUntil = Date.now() + V1_RETRY_MS;
+    if (!gotLink) markDown(V1_DOWNLOAD_CIRCUIT);
   } catch {
     // sin suerte: se sigue con el salvavidas
   }

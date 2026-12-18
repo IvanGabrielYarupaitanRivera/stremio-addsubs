@@ -240,3 +240,17 @@ cada película consume 2–3 peticiones y las respuestas se cachean una hora.
 Las listas se guardan en `caches.default` con la URL como clave, una hora. Si
 cambias el ranking y quieres ver el efecto, añade un parámetro a la URL
 (`&cb=2`) o espera a que expire.
+
+Los subtítulos servidos (`/sub/<token>.srt` ya limpios y re-sincronizados) se
+guardan también **24 h** con la URL del token como clave: una segunda
+reproducción sale al instante de la caché. Las redirecciones del salvavidas
+(302) no se guardan.
+
+## Resiliencia
+
+`src/resilience.js` aporta `fetchWithTimeout` (8 s; 15 s para el enlace v1) y
+un cortacircuitos en memoria del isolate: si una fuente devuelve
+401/403/429/5xx o se agota el tiempo, se marca caída 10 min y se salta en las
+siguientes peticiones (se reintenta al expirar). Un 404/400 de un archivo
+concreto no marca la fuente. El estado es best-effort: cada isolate tiene el
+suyo.

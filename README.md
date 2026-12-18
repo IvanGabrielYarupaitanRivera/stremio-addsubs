@@ -252,7 +252,7 @@ addsubs/
 tests/               # 36 pruebas de Python, sin red
 docs/                # documentación y capturas del tutorial (docs/img)
 worker/              # addon remoto (Cloudflare Workers): guía web, configuración,
-                     # DESIGN.md, imágenes y 40 pruebas
+                     # DESIGN.md, imágenes y 45 pruebas
 ```
 
 Historial de versiones: [`CHANGELOG.md`](CHANGELOG.md).

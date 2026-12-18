@@ -4,6 +4,27 @@ Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 La versión vive en `addsubs/config.py` (escritorio) y en `worker/src/index.js`
 (Worker remoto).
 
+## [1.1.3] — 2026-12-18
+
+Solo addon remoto (Worker): resistencia y disponibilidad.
+
+### Añadido
+
+- **Topes de tiempo**: todas las descargas usan `fetchWithTimeout` (8 s por
+  defecto; 15 s para el enlace de la API v1). Una fuente colgada ya no deja al
+  cliente esperando.
+- **Cortacircuitos por fuente** (`src/resilience.js`): si una fuente responde
+  401/403/429/5xx o se agota el tiempo, se marca caída **10 minutos** y no se
+  vuelve a intentar en cada petición; al expirar se prueba de nuevo. Un
+  404/400 de un archivo concreto no castiga a toda la fuente. La descarga de
+  la API v1 usa el mismo mecanismo (antes era una variable suelta).
+- **Caché del subtítulo servido**: el `.srt` ya limpio y re-sincronizado se
+  guarda 24 h en `caches.default` (clave: URL del token). Una segunda
+  reproducción va al instante y sigue disponible aunque la fuente falle.
+  Las redirecciones del salvavidas (302) no se cachean para no retrasar la
+  recuperación cuando la fuente vuelva.
+- Pruebas del Worker: 45 (+4 de resilience).
+
 ## [1.1.2] — 2026-12-18
 
 Solo addon remoto (Worker). Se configura la clave `OPENSUBTITLES_API_KEY`.
