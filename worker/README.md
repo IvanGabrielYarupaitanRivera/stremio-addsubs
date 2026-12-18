@@ -159,6 +159,20 @@ la API antigua y, si esa falla, con el addon público v3. **No hace falta crear
 ninguna cuenta** para usar el addon. El plan gratuito de la v1 tiene límites
 diarios, por eso solo se consulta cuando los otros dos no encuentran nada.
 
+## Si OpenSubtitles bloquea la descarga (salvavidas)
+
+Desde el 18/12/2026, las descargas que salen de los Workers a
+`dl.opensubtitles.org` reciben el desafío anti-bot de Anubis (401) y
+`subs5.strem.io` responde 403. La búsqueda sigue funcionando (la lista de
+pistas aparece); lo que falla es bajar el archivo desde el Worker.
+
+Ante ese fallo, `/sub/<token>.srt` contesta `302` hacia el addon público v3
+(`subs5.strem.io`) con el mismo id de archivo: el cliente de Stremio lo pide
+desde su propia conexión y el subtítulo carga, pero sin limpieza ni
+re-sincronización. Si `OPENSUBTITLES_API_KEY` está configurada, antes se pide el
+enlace por la API oficial (`POST /download` con el `file_id` de la búsqueda
+antigua) y se mantiene el camino normal.
+
 ## Seguridad y privacidad
 
 El Worker es público, así que no confía en lo que llega por la URL:

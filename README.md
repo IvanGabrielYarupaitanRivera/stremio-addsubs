@@ -179,6 +179,11 @@ Si la API antigua de OpenSubtitles no devuelve nada, el Worker recurre como
 respaldo al addon público OpenSubtitles v3 (sin crear ninguna cuenta) y, si
 ese tampoco tiene, a la API oficial v1 (esta sí opcional y con clave gratuita;
 sin ella simplemente no se usa).
+Si OpenSubtitles bloquea la descarga desde las IPs de Cloudflare (desafío
+anti-bot), el Worker responde con una redirección al addon público v3 para que
+el reproductor lo pida desde tu conexión: el subtítulo carga igual, aunque sin
+pasar por la re-sincronización. Con `OPENSUBTITLES_API_KEY` configurada se pide
+el enlace por la API oficial y se conserva la re-sincronización.
 El código está en [`worker/`](worker/) (Cloudflare Workers, plan gratuito).
 
 ## Cómo funciona la sincronización
@@ -245,7 +250,7 @@ addsubs/
 tests/               # 36 pruebas de Python, sin red
 docs/                # documentación y capturas del tutorial (docs/img)
 worker/              # addon remoto (Cloudflare Workers): guía web, configuración,
-                     # DESIGN.md, imágenes y 38 pruebas
+                     # DESIGN.md, imágenes y 40 pruebas
 ```
 
 Historial de versiones: [`CHANGELOG.md`](CHANGELOG.md).

@@ -25,9 +25,10 @@ import { guidePage } from "./guide.js";
 import { parseConfigSegment } from "./paths.js";
 import { BOLETO_CSS } from "./styles.js";
 import { isAllowedUrl, isJunkSubtitle, isNumericId, isWrongEpisode } from "./guards.js";
+import { directSubtitleUrl, subs5Url } from "./fallback.js";
 import { cleanSrt, decodeSubtitle, maybeGunzip, shiftSrt, startTimes } from "./subtitles.js";
 
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 const CACHE_SECONDS = 3600;
 
 const CORS = {
@@ -356,7 +357,17 @@ async function proxySubtitle(token, env) {
   if (!valid) return text("Token inválido", 400);
 
   const original = await downloadText(payload, env);
-  if (!original) return text("No se pudo descargar el subtítulo", 502);
+  if (!original) {
+    // Plan B: que el cliente lo pida directo desde su conexión (ver directSubtitleUrl).
+    const fallback = directSubtitleUrl(payload);
+    if (fallback) {
+      return new Response(null, {
+        status: 302,
+        headers: { ...CORS, Location: fallback, "Cache-Control": "no-store" },
+      });
+    }
+    return text("No se pudo descargar el subtítulo", 502);
+  }
 
   let body = original;
   if (payload.lang && payload.lang !== "eng" && payload.imdb && payload.rel) {
@@ -384,17 +395,23 @@ async function proxySubtitle(token, env) {
  * @returns {Promise<string|null>}
  */
 async function downloadText(payload, env) {
-  let v1Link = null;
+  const sources = [];
+  if (isAllowedUrl(payload.url)) sources.push(payload.url);
+
   if (isNumericId(payload.v1)) {
-    v1Link = await downloadLinkV1(env, payload.v1);
+    const link = await downloadLinkV1(env, payload.v1);
+    if (link) sources.push(link);
   }
-  const sources = [
-    isAllowedUrl(payload.url) ? payload.url : null,
-    v1Link,
-    isNumericId(payload.id)
-      ? `https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/${payload.id}`
-      : null,
-  ].filter(Boolean);
+
+  // Con clave de la API oficial, un file_id de la API antigua se puede pedir
+  // por `/download`: devuelve un enlace de dl.opensubtitles.com que no pasa
+  // por el desafío anti-bot de dl.opensubtitles.org.
+  if (isNumericId(payload.id) && !isNumericId(payload.v1) && isConfigured(env)) {
+    const link = await downloadLinkV1(env, payload.id);
+    if (link) sources.push(link);
+  }
+
+  if (isNumericId(payload.id)) sources.push(subs5Url(String(payload.id)));
 
   for (const source of sources) {
     try {

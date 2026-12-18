@@ -4,6 +4,26 @@ Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 La versión vive en `addsubs/config.py` (escritorio) y en `worker/src/index.js`
 (Worker remoto).
 
+## [1.1.1] — 2026-12-18
+
+Solo addon remoto (Worker).
+
+### Corregido
+
+- **OpenSubtitles bloqueó las descargas desde IPs de Cloudflare**: ahora
+  `dl.opensubtitles.org` responde con el desafío anti-bot de Anubis (401
+  «¡Asegurándonos de que no eres un robot!») y `subs5.strem.io` devuelve 403 a
+  los Workers. Por eso Stremio mostraba «No se pudieron cargar los subtítulos
+  externos» al elegir una pista de AddSubs.
+- **Salvavidas**: si el Worker no puede descargar el archivo, responde `302`
+  al addon público OpenSubtitles v3 (`subs5.strem.io`) para que el cliente lo
+  pida desde su propia conexión. El subtítulo vuelve a cargar; ese camino no
+  pasa por la limpieza ni por la re-sincronización.
+- Con `OPENSUBTITLES_API_KEY` configurada, ante un fallo de la descarga directa
+  se pide el enlace por la API oficial (`POST /download` con el `file_id` de la
+  búsqueda antigua). Ese camino sí permite mantener la re-sincronización.
+- Pruebas del Worker: 40 (2 nuevas del salvavidas directo).
+
 ## [1.1.0] — 2026-12-16
 
 ### Addon remoto (Cloudflare Worker)
