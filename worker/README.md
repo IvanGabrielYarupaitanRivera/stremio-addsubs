@@ -169,9 +169,16 @@ pistas aparece); lo que falla es bajar el archivo desde el Worker.
 Ante ese fallo, `/sub/<token>.srt` contesta `302` hacia el addon público v3
 (`subs5.strem.io`) con el mismo id de archivo: el cliente de Stremio lo pide
 desde su propia conexión y el subtítulo carga, pero sin limpieza ni
-re-sincronización. Si `OPENSUBTITLES_API_KEY` está configurada, antes se pide el
-enlace por la API oficial (`POST /download` con el `file_id` de la búsqueda
-antigua) y se mantiene el camino normal.
+re-sincronización.
+
+Con `OPENSUBTITLES_API_KEY` configurada, además, se busca el título en la API
+oficial v1 (esa búsqueda sí funciona desde el Worker) y se pide el enlace del
+mejor candidato por `POST /download`. Los `file_id` de la API v1 no son los
+mismos de la API antigua. Los enlaces de descarga son del tipo
+`https://www.opensubtitles.com/download/<token>` y se validan con
+`isV1DownloadLink`. Si `/download` también responde 503 (comprobado el
+18/12/2026 desde IPs de Cloudflare), el Worker aplica un enfriamiento de 10
+minutos antes de reintentar la API y usa el salvavidas mientras tanto.
 
 ## Seguridad y privacidad
 

@@ -98,6 +98,29 @@ export async function searchV1(env, options) {
 }
 
 /**
+ * Comprueba que el enlace de descarga de la API oficial sea de confianza.
+ *
+ * La API devuelve enlaces del tipo
+ * `https://www.opensubtitles.com/download/<token>`; antes usaba
+ * `dl.opensubtitles.com`. Solo se aceptan esos hosts y HTTPS.
+ *
+ * @param {unknown} link
+ * @returns {boolean}
+ */
+export function isV1DownloadLink(link) {
+  try {
+    const parsed = new URL(String(link ?? ""));
+    return (
+      parsed.protocol === "https:" &&
+      (parsed.hostname === "www.opensubtitles.com" || parsed.hostname === "dl.opensubtitles.com") &&
+      parsed.pathname.startsWith("/download/")
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Pide el enlace de descarga de un `file_id` con la API v1.
  *
  * @param {{OPENSUBTITLES_API_KEY?: string}} env
@@ -122,7 +145,7 @@ export async function downloadLinkV1(env, fileId) {
     if (!response.ok) return null;
     const payload = await response.json();
     const link = String(payload.link ?? "");
-    return link.startsWith("https://dl.opensubtitles.com/") ? link : null;
+    return isV1DownloadLink(link) ? link : null;
   } catch {
     return null;
   } finally {

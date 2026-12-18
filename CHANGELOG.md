@@ -4,6 +4,29 @@ Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 La versión vive en `addsubs/config.py` (escritorio) y en `worker/src/index.js`
 (Worker remoto).
 
+## [1.1.2] — 2026-12-18
+
+Solo addon remoto (Worker). Se configura la clave `OPENSUBTITLES_API_KEY`.
+
+### Añadido / corregido
+
+- **Camino de la API oficial con clave**: cuando la descarga directa falla, el
+  Worker busca el título en la API v1 (`searchV1`; comprobado: funciona desde
+  Cloudflare) y pide el enlace del mejor candidato por release/preferencia.
+  Los `file_id` de la API v1 son **distintos** de los de la API antigua: no
+  sirve reutilizar el id viejo de la búsqueda.
+- Los enlaces de `POST /download` ahora vienen como
+  `https://www.opensubtitles.com/download/<token>` (antes
+  `dl.opensubtitles.com`). `isV1DownloadLink` acepta ambos hosts con HTTPS y
+  exige la ruta `/download/`.
+- Comprobado el 18/12: desde el Worker, `/download` de la API oficial responde
+  `503` (página «Service Temporarily Unavailable» de OpenSubtitles) a las IPs
+  de Cloudflare, mientras que la misma llamada con la misma clave desde una
+  conexión doméstica da 200. En ese caso se recuerda 10 minutos
+  (`V1_RETRY_MS`) para no penalizar cada petición y se usa el salvavidas
+  (`302` a subs5); la API se vuelve a intentar tras el enfriamiento.
+- Pruebas del Worker: 41 (nueva de `isV1DownloadLink`).
+
 ## [1.1.1] — 2026-12-18
 
 Solo addon remoto (Worker).

@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   downloadLinkV1,
   isConfigured,
+  isV1DownloadLink,
   normalizeItem,
   searchV1,
   toApiLanguage,
@@ -81,4 +82,14 @@ test("searchV1 construye la consulta y adapta la respuesta", async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("acepta los enlaces de descarga de la API oficial y rechaza otros hosts", () => {
+  assert.equal(isV1DownloadLink("https://www.opensubtitles.com/download/ABC123"), true);
+  assert.equal(isV1DownloadLink("https://dl.opensubtitles.com/download/ABC123"), true);
+  assert.equal(isV1DownloadLink("https://www.opensubtitles.com/other/ABC"), false);
+  assert.equal(isV1DownloadLink("http://www.opensubtitles.com/download/ABC"), false);
+  assert.equal(isV1DownloadLink("https://www.opensubtitles.com.evil.example/download/x"), false);
+  assert.equal(isV1DownloadLink(""), false);
+  assert.equal(isV1DownloadLink(null), false);
 });

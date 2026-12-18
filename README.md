@@ -182,8 +182,10 @@ sin ella simplemente no se usa).
 Si OpenSubtitles bloquea la descarga desde las IPs de Cloudflare (desafío
 anti-bot), el Worker responde con una redirección al addon público v3 para que
 el reproductor lo pida desde tu conexión: el subtítulo carga igual, aunque sin
-pasar por la re-sincronización. Con `OPENSUBTITLES_API_KEY` configurada se pide
-el enlace por la API oficial y se conserva la re-sincronización.
+pasar por la re-sincronización. Con `OPENSUBTITLES_API_KEY` configurada se
+intenta además la API oficial (búsqueda v1 + `POST /download`); si esa descarga
+también es rechazada (503 desde Cloudflare), se vuelve al salvavidas y se
+reintenta la API cada 10 minutos.
 El código está en [`worker/`](worker/) (Cloudflare Workers, plan gratuito).
 
 ## Cómo funciona la sincronización

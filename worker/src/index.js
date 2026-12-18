@@ -28,8 +28,15 @@ import { isAllowedUrl, isJunkSubtitle, isNumericId, isWrongEpisode } from "./gua
 import { directSubtitleUrl, subs5Url } from "./fallback.js";
 import { cleanSrt, decodeSubtitle, maybeGunzip, shiftSrt, startTimes } from "./subtitles.js";
 
-const VERSION = "1.1.1";
+const VERSION = "1.1.2";
 const CACHE_SECONDS = 3600;
+
+/**
+ * Si la API oficial rechaza la descarga (p. ej. 503 a IPs de Cloudflare), no
+ * se insiste en cada petición: se vuelve a probar tras este enfriamiento.
+ */
+const V1_RETRY_MS = 10 * 60 * 1000;
+let v1DownloadBlockedUntil = 0;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -274,6 +281,7 @@ async function subtitles(request, url, rest, prefix, config, ctx, env) {
             type,
             s: season,
             ep: episode,
+            pref: pref || undefined,
             v: 4,
           })}.srt`,
           lang,
@@ -294,6 +302,7 @@ async function subtitles(request, url, rest, prefix, config, ctx, env) {
           type,
           s: season,
           ep: episode,
+          pref: pref || undefined,
           v: 4,
         })}.srt`,
         lang,
@@ -390,7 +399,8 @@ async function proxySubtitle(token, env) {
 /**
  * Descarga un subtítulo y lo devuelve limpio, probando las fuentes disponibles.
  *
- * @param {{url?: string, id?: string, v1?: string}} payload
+ * @param {{url?: string, id?: string, v1?: string, imdb?: string, lang?: string,
+ *   rel?: string, type?: string, s?: string, ep?: string, pref?: string}} payload
  * @param {{OPENSUBTITLES_API_KEY?: string}} env
  * @returns {Promise<string|null>}
  */
@@ -400,14 +410,6 @@ async function downloadText(payload, env) {
 
   if (isNumericId(payload.v1)) {
     const link = await downloadLinkV1(env, payload.v1);
-    if (link) sources.push(link);
-  }
-
-  // Con clave de la API oficial, un file_id de la API antigua se puede pedir
-  // por `/download`: devuelve un enlace de dl.opensubtitles.com que no pasa
-  // por el desafío anti-bot de dl.opensubtitles.org.
-  if (isNumericId(payload.id) && !isNumericId(payload.v1) && isConfigured(env)) {
-    const link = await downloadLinkV1(env, payload.id);
     if (link) sources.push(link);
   }
 
@@ -425,6 +427,55 @@ async function downloadText(payload, env) {
     } catch {
       continue;
     }
+  }
+
+  // La API oficial maneja otros file_id (los de su propia búsqueda). Si hay
+  // clave, se busca ahí el mismo título/release y se baja el mejor candidato.
+  if (isConfigured(env) && payload.imdb && payload.lang) {
+    const body = await downloadViaV1Search(env, payload);
+    if (body) return body;
+  }
+  return null;
+}
+
+/**
+ * Descarga vía API oficial: busca por IMDb (y temporada/episodio) y pide el
+ * enlace del mejor candidato según el release que se está viendo.
+ *
+ * @param {{OPENSUBTITLES_API_KEY?: string}} env
+ * @param {{imdb: string, lang: string, rel?: string, type?: string, s?: string, ep?: string, pref?: string}} payload
+ * @returns {Promise<string|null>}
+ */
+async function downloadViaV1Search(env, payload) {
+  if (Date.now() < v1DownloadBlockedUntil) return null;
+  try {
+    const items = await searchV1(env, {
+      imdb: payload.imdb,
+      lang: payload.lang,
+      season: payload.s,
+      episode: payload.ep,
+    });
+    if (!items.length) return null;
+
+    const best = rank(items, payload.rel ?? "", 2, payload.pref ?? null);
+    let gotLink = false;
+    for (const item of best) {
+      const link = await downloadLinkV1(env, item.IDSubtitleFile);
+      if (!link) continue;
+      gotLink = true;
+      try {
+        const response = await fetch(link, { headers: { "User-Agent": "stremio-addsubs/1.0" } });
+        if (!response.ok) continue;
+        const bytes = await maybeGunzip(await response.arrayBuffer());
+        const body = cleanSrt(decodeSubtitle(bytes));
+        if (body.includes("-->")) return body;
+      } catch {
+        continue;
+      }
+    }
+    if (!gotLink) v1DownloadBlockedUntil = Date.now() + V1_RETRY_MS;
+  } catch {
+    // sin suerte: se sigue con el salvavidas
   }
   return null;
 }
@@ -478,7 +529,18 @@ async function resync(text, payload, env) {
   const referencePayload = await findReference(env, payload);
   if (!referencePayload) return null;
 
-  const reference = await downloadText(referencePayload, env);
+  const reference = await downloadText(
+    {
+      ...referencePayload,
+      imdb: payload.imdb,
+      lang: "eng",
+      rel: payload.rel,
+      type: payload.type,
+      s: payload.s,
+      ep: payload.ep,
+    },
+    env,
+  );
   if (!reference) return null;
 
   const refTimes = startTimes(reference);
