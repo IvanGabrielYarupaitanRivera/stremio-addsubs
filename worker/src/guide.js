@@ -189,6 +189,7 @@ export function guidePage({ version }) {
 
   <footer>
     <span>AddSubs v${version}</span>
+    <a href="/status">Estado</a>
     <a href="https://github.com/IvanGabrielYarupaitanRivera/stremio-addsubs">Código en GitHub</a>
     <span>Hecho para Stremio</span>
   </footer>

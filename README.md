@@ -43,6 +43,8 @@ escritorio, Android, TV y navegador.
 
 ![Página de configuración de AddSubs](docs/img/09-config-pagina.jpg)
 
+**Estado de las fuentes:** <https://stremio-addsubs.kokoreto.workers.dev/status>
+
 **Guía ilustrada, paso a paso con capturas reales:**
 <https://stremio-addsubs.kokoreto.workers.dev/guia> · en el repo:
 [`docs/instalacion.md`](docs/instalacion.md) (escritorio y Android, atajo
@@ -252,7 +254,7 @@ addsubs/
 tests/               # 36 pruebas de Python, sin red
 docs/                # documentación y capturas del tutorial (docs/img)
 worker/              # addon remoto (Cloudflare Workers): guía web, configuración,
-                     # DESIGN.md, imágenes y 45 pruebas
+                     # DESIGN.md, imágenes y 48 pruebas
 ```
 
 Historial de versiones: [`CHANGELOG.md`](CHANGELOG.md).

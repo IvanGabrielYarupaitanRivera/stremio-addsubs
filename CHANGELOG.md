@@ -4,6 +4,30 @@ Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 La versión vive en `addsubs/config.py` (escritorio) y en `worker/src/index.js`
 (Worker remoto).
 
+## [1.1.4] — 2026-12-18
+
+Solo addon remoto (Worker).
+
+### Añadido
+
+- **Página de estado `/status`** (y `/status.json`): sondeo en vivo de las
+  fuentes con una película de ejemplo. Comprueba las búsquedas (API antigua,
+  addon público v3 y API oficial v1 con clave), las descargas desde el Worker
+  (API antigua, v3/subs5 y API oficial) y prueba desde el navegador el
+  salvavidas (descarga desde tu conexión). El resultado se cachea 2 minutos.
+- Enlaces **«Estado»** en los pies de la portada, la configuración y la guía.
+- El sondeo de descarga de la API oficial usa un `file_id` inválido a propósito
+  para no gastar cupo.
+
+### Notas del día
+
+- Al desplegar esta versión el sondeo mostró que **la descarga v3/subs5 desde
+  el Worker volvió a responder 200** (antes daba 403) y los subtítulos de Iron
+  Man 3 y The Matrix se sirvieron de nuevo por el camino normal (limpieza +
+  re-sincronización). La API antigua sigue en 401 (Anubis) y la oficial v1 en
+  503 desde Cloudflare.
+- Pruebas del Worker: 48 (+3 de la página de estado).
+
 ## [1.1.3] — 2026-12-18
 
 Solo addon remoto (Worker): resistencia y disponibilidad.

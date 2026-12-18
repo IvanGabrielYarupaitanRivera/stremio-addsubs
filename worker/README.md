@@ -216,6 +216,7 @@ pistas por idioma, para que un TS/CAM del top no deje la lista vacía.
 |---|---|
 | `GET /` | página de inicio (3 pasos, enlaces a configurar y a la guía) |
 | `GET /guia` | guía ilustrada de instalación |
+| `GET /status` · `/status.json` | estado en vivo de las fuentes (sondeo cacheado 2 min) |
 | `GET /configure` | página de configuración (y `/c/<idiomas>/configure`) |
 | `GET /img/<archivo>` | capturas estáticas de `public/img/` |
 | `GET /manifest.json` | manifest del addon (español + inglés) |

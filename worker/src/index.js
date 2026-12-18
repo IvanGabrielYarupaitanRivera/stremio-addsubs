@@ -22,6 +22,7 @@ import { downloadLinkV1, isConfigured, searchV1 } from "./opensubtitles-v1.js";
 import { searchV3 } from "./osv3.js";
 import { configurePage } from "./configure.js";
 import { guidePage } from "./guide.js";
+import { healthPage, probeHealth } from "./health.js";
 import { parseConfigSegment } from "./paths.js";
 import { BOLETO_CSS } from "./styles.js";
 import { isAllowedUrl, isJunkSubtitle, isNumericId, isWrongEpisode } from "./guards.js";
@@ -29,7 +30,7 @@ import { directSubtitleUrl, subs5Url } from "./fallback.js";
 import { fetchWithTimeout, isDown, isOutageStatus, markDown, markUp } from "./resilience.js";
 import { cleanSrt, decodeSubtitle, maybeGunzip, shiftSrt, startTimes } from "./subtitles.js";
 
-const VERSION = "1.1.3";
+const VERSION = "1.1.4";
 const CACHE_SECONDS = 3600;
 
 /** Clave del cortacircuitos para la descarga de la API oficial. */
@@ -76,6 +77,12 @@ export default {
       }
       if (rest === "/guia" || rest === "/guia/") {
         return html(guidePage({ version: VERSION }));
+      }
+      if (rest === "/status" || rest === "/status/") {
+        return await statusPage(url, ctx, env, false);
+      }
+      if (rest === "/status.json") {
+        return await statusPage(url, ctx, env, true);
       }
       if (rest.startsWith("/subtitles/")) {
         return await subtitles(request, url, rest, prefix, config, ctx, env);
@@ -188,6 +195,7 @@ function landing(origin, prefix, config) {
 
   <footer>
     <span>AddSubs v${VERSION}</span>
+    <a href="${origin}/status">Estado</a>
     <a href="https://github.com/IvanGabrielYarupaitanRivera/stremio-addsubs">Código en GitHub</a>
     <span>Hecho para Stremio</span>
   </footer>
@@ -201,6 +209,45 @@ function landing(origin, prefix, config) {
       "Cache-Control": "public, max-age=300",
     },
   });
+}
+
+// ---------------------------------------------------------------------------
+// Estado (/status)
+// ---------------------------------------------------------------------------
+
+/**
+ * Sirve `/status` (HTML) o `/status.json`: sondeo en vivo cacheado 2 minutos.
+ *
+ * @param {URL} url
+ * @param {{waitUntil: (p: Promise<unknown>) => void}} ctx
+ * @param {{OPENSUBTITLES_API_KEY?: string}} env
+ * @param {boolean} asJson
+ * @returns {Promise<Response>}
+ */
+async function statusPage(url, ctx, env, asJson) {
+  const cacheKey = new Request(`${url.origin}/__status.json`, { method: "GET" });
+  let result = null;
+  try {
+    const hit = await caches.default.match(cacheKey);
+    if (hit) result = await hit.json();
+  } catch {
+    // sin caché: se sondea
+  }
+
+  if (!result) {
+    result = await probeHealth(env, VERSION);
+    try {
+      const snapshot = new Response(JSON.stringify(result), {
+        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=120" },
+      });
+      ctx.waitUntil(caches.default.put(cacheKey, snapshot).catch(() => {}));
+    } catch {
+      // si la caché falla, se responde igual
+    }
+  }
+
+  if (asJson) return json(result, 0);
+  return html(healthPage(result));
 }
 
 // ---------------------------------------------------------------------------
