@@ -5,6 +5,9 @@ dispositivo; la segunda es el modo completo para Windows.
 
 > **Versión con capturas en la web:**
 > <https://stremio-addsubs.kokoreto.workers.dev/guia>
+>
+> **¿No cargan los subtítulos o quieres ver cómo están las fuentes?**
+> <https://stremio-addsubs.kokoreto.workers.dev/status>
 
 ---
 
@@ -102,8 +105,9 @@ Se abre la página de configuración con tus idiomas actuales marcados:
 2. Toca la pantalla y pulsa el icono de **subtítulos** (un rectángulo con
    rayitas; no dice «CC»).
 3. En **Idiomas** elige **Español** (o Inglés).
-4. En **Variantes** verás las pistas de **AddSubs** (hasta 3 por idioma)
-   además de las de otros addons. Prueba la primera.
+4. En **Variantes** verás las pistas de **AddSubs** (hasta 3 por idioma; se
+   puede configurar de 1 a 3 en la página de configuración) además de las de
+   otros addons. Prueba la primera.
 5. Si va corrida de forma pareja, ajusta con **Atraso** (cada toque mueve
    0,25 s). Si se desfasa cada vez más, prueba otra variante.
 
@@ -210,6 +214,7 @@ en segundo plano.
 |---|---|
 | No veo el botón para pegar la URL | Usa el enlace `stremio://` o instala primero en el escritorio y sincroniza la cuenta en el teléfono |
 | El addon está instalado pero no salen variantes de AddSubs | Reabre el menú de subtítulos; si sigue, detén la película y dale play |
+| Sale **«No se pudieron cargar los subtítulos externos»** al elegir AddSubs | Entra a <https://stremio-addsubs.kokoreto.workers.dev/status> para ver qué fuente está fallando; vuelve a elegir la variante o pausa y dale play. Si el Worker no puede descargar, el addon recurre al salvavidas (lo descarga tu dispositivo) |
 | Todo va corrido | Prueba otra variante de AddSubs y ajusta **Atraso** |
 | Se desfasa cada vez más | El subtítulo es de otro montaje: prueba otra variante |
 | El addon local no responde | ¿Está abierta la ventana de `Iniciar subtitulos.cmd`? Ábrela de nuevo |

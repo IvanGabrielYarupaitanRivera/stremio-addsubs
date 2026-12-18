@@ -2,7 +2,8 @@
 
 Formato inspirado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 La versión vive en `addsubs/config.py` (escritorio) y en `worker/src/index.js`
-(Worker remoto).
+(Worker remoto). Desde la 1.1.0 el escritorio va por su cuenta (sigue en 1.1.0);
+las entradas 1.1.1 a 1.1.4 son solo del Worker.
 
 ## [1.1.4] — 2026-12-18
 

@@ -104,8 +104,8 @@ En Windows ya vienen los lanzadores listos:
 | `Detener.cmd` | Apaga el addon local |
 | `Instalar en Stremio.cmd` | Abre Stremio con el enlace de instalación del addon |
 
-Instala el addon **una sola vez**: Stremio → Addons → instalar por URL →
-`http://127.0.0.1:8991/manifest.json`.
+Instala el addon **una sola vez**: Stremio → Complementos → «+ Agregar
+complemento» → pega `http://127.0.0.1:8991/manifest.json`.
 
 En Windows el servidor arranca solo al iniciar sesión (tarea **“Subtitulos
 locales Stremio”**) y lo hace **sin abrir ninguna ventana**. Para apagarlo,
@@ -181,13 +181,34 @@ Si la API antigua de OpenSubtitles no devuelve nada, el Worker recurre como
 respaldo al addon público OpenSubtitles v3 (sin crear ninguna cuenta) y, si
 ese tampoco tiene, a la API oficial v1 (esta sí opcional y con clave gratuita;
 sin ella simplemente no se usa).
+
+Para activar la API oficial (opcional): crea una cuenta gratuita en
+<https://www.opensubtitles.com> (no en `opensubtitles.org`), entra a
+**Perfil → API consumers**, crea un consumer llamado `AddSubs` con
+**«Allow anonymous downloads»** marcado (5 descargas/día; «Under dev» da 100) y
+guarda la clave como secreto del Worker:
+
+```bash
+cd worker
+npx wrangler secret put OPENSUBTITLES_API_KEY
+npx wrangler deploy
+```
+
+La clave no se guarda en el repositorio (detalles en
+[`worker/README.md`](worker/README.md)).
+
 Si OpenSubtitles bloquea la descarga desde las IPs de Cloudflare (desafío
 anti-bot), el Worker responde con una redirección al addon público v3 para que
 el reproductor lo pida desde tu conexión: el subtítulo carga igual, aunque sin
 pasar por la re-sincronización. Con `OPENSUBTITLES_API_KEY` configurada se
 intenta además la API oficial (búsqueda v1 + `POST /download`); si esa descarga
-también es rechazada (503 desde Cloudflare), se vuelve al salvavidas y se
-reintenta la API cada 10 minutos.
+también es rechazada (503 desde Cloudflare), se vuelve al salvavidas y el
+cortacircuitos reintenta la API pasados 10 minutos.
+
+El Worker tiene topes de tiempo (8 s), cortacircuitos por fuente y caché
+(listas 1 h, subtítulos servidos 24 h). El estado en vivo de las fuentes está en
+<https://stremio-addsubs.kokoreto.workers.dev/status>.
+
 El código está en [`worker/`](worker/) (Cloudflare Workers, plan gratuito).
 
 ## Cómo funciona la sincronización
@@ -220,6 +241,10 @@ ver también en la guía web: <https://stremio-addsubs.kokoreto.workers.dev/guia
   de instalar basura (por debajo del 50 % de coincidencia).
 - Depende de la API pública antigua de OpenSubtitles; si cambia, hay que
   adaptar `addsubs/opensubtitles.py`.
+- El addon remoto depende de que Cloudflare pueda descargar el subtítulo; si la
+  fuente lo bloquea, entra el salvavidas (redirección al addon v3 para que lo
+  baje tu dispositivo) y el subtítulo llega sin re-sincronizar. El estado se ve
+  en `/status`.
 
 ## Roadmap
 
